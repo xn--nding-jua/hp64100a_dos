@@ -3,10 +3,9 @@
  *   MEGADEMO        all parts          MEGADEMO n    only part n (1-9)
  *   SPACE = next part   S = sound on/off   Q = quit
  *
- * Tricks: screen words (2 cells) instead of cells, all functions as tables, unrolled loops,
+ * Tricks: screen words (2 cells) instead of cells, all functions as tables in the RAM banks, unrolled loops,
  * positions as 16 bit fractions that wrap around by themselves. An attribute is valid up to the next one, so
  * a single byte in the top left corner inverts the whole screen: that is the flash on the beat.
- * The program runs with 64 KB RAM: every part calculates its tables into the same buffer before it starts.
  */
 #include <dos64.h>
 #include <stdlib.h>
@@ -14,7 +13,15 @@
 
 typedef unsigned int u16;
 #define SCR 0xFA18u
-u16 buf[3080], bb;                       /* tables of the running part, bb = word address */
+/* bank 0 */
+#define RAMP  0x4000u                   /* 1024: brightness -> character pair */
+#define RTEX  0x4400u                   /* 256: texture of the rotozoomer */
+#define DIST  0x4500u                   /* 80 x 50 words: ring number modulo 2 around the centre */
+#define HMAP  0x6000u                   /* 64 x 64 landscape, height */
+#define CMAP  0x7000u                   /* the same, characters */
+/* bank 1 */
+#define TUN   0x4000u                   /* 40 x 25 addresses in TTEX */
+#define TTEX  0x5000u                   /* 4 brightness levels x 2048 */
 
 #include "quad.inc"
 
@@ -56,7 +63,6 @@ int more(void)                          /* once per picture: 0 = part is over */
     if (kbhit()) { k = getch(); if (k == 's' || k == 'S') mute = !mute; else { if (k == 'q' || k == 'Q' || k == 3) quit = 1; return 0; } }
     return now - t0 < limit;
 }
-void wait_for(const char *name) { cls(); vputs(36, 12, name); gotoxy(120, 24); }        /* while the tables are calculated */
 void begin(const char *name)
 {
     int i; cls(); for (i = 0; name[i]; i++) vputc(i + 2, 0, name[i]); vputc(0, 0, NORMAL); gotoxy(120, 24);
@@ -71,13 +77,46 @@ void begin(const char *name)
 void tables(void)
 {
     static const char s90[65] = { 0,6,13,19,25,31,38,44,50,56,62,68,74,80,86,92,98,104,109,115,121,126,132,137,142,147,152,157,162,167,172,177,181,185,190,194,198,202,206,209,213,216,220,223,226,229,231,234,237,239,241,243,245,247,248,250,251,252,253,254,255,255,255,255,255 };
-    int i, k; u16 a; bb = wordaddr(buf);
+    static const char ramp[17] = "  .,:;+=*x%#&@MM", land[17] = ".,:;-+=*x%#&@@MM";
+    static const char *const tile[16] = {   /* 16 x 16 */
+        "@@@@@@@@........", "@      @........", "@ #  # @..####..", "@ #  # @..#..#..", "@ #### @..####..", "@ #  # @..#.....", "@ #  # @..#.....", "@@@@@@@@........",
+        "::::::::%%%%%%%%", "::::::::%      %", ":: *  *:% #  # %", ":::    :% #  # %", ":: *  *:% #### %", ":: ****:%    # %", "::::::::%    # %", "::::::::%%%%%%%%" };
+    int i, j, k, x, y; u16 a, b, c;
     for (i = 0; i <= 64; i++) { k = s90[i]; if (i > 60) k = 256; sint[i] = sint[128 - i] = k; sint[128 + i] = sint[256 - i] = -k; }
     sint[0] = sint[128] = sint[256] = 0; for (i = 0; i < 64; i++) sint[256 + i] = sint[i];
     for (i = 0, a = 0; i < 512; i++) { sq[i] = a; a += (i + 1) >> 1; }
+    bank(0);
+    for (i = 0; i < 1024; i++) { k = (i >> 3) & 31; if (k > 15) k = 31 - k; a = ramp[k]; k = ((i + 4) >> 3) & 31; if (k > 15) k = 31 - k; poke(RAMP + i, a << 8 | ramp[k]); }     /* second cell half a step further */
+    for (i = 0; i < 256; i++) { a = tile[i >> 4][i & 15]; poke(RTEX + i, a << 8 | a); }
+    /* distance: the squares grow by additions, the root follows */
+    for (y = 0; y < 25; y++) {
+        a = (u16)(y * y) * 7 / 10; for (x = 0, k = 0, b = 0; x < 40; x++) {
+            c = a + x * x; while ((u16)k * k + k < c) k++;
+            for (i = 0; i < 4; i++) poke(DIST + (i & 1 ? 25 + y : 24 - y) * 80 + (i & 2 ? 40 + x : 39 - x), k / 3 & 1);
+        }
+    }
+    for (y = 0; y < 64; y++) for (x = 0; x < 64; x++) {
+        poke(CMAP + y * 64 + x, (SIN(x * 4) + SIN(y * 8 + 40) + SIN((x + y) * 4 + 90) + (SIN(x * 12 + y * 4) >> 1) + (SIN(y * 16 - x * 8) >> 1)) / 5 + 120);
+    }
+    for (y = 0; y < 64; y++) for (x = 0; x < 64; x++) {                                         /* light from the side */
+        i = peek(CMAP + y * 64 + x); k = i < 48 ? 6 : i >> 3; if (k > 31) k = 31; poke(HMAP + y * 64 + x, k);
+        if (x < 63) j = 8 + (i - (int)peek(CMAP + y * 64 + x + 1)) / 2; if (j < 0) j = 0; if (j > 15) j = 15; a = k == 6 ? '~' : land[j]; poke(CMAP + y * 64 + x, a << 8 | a);
+    }
+    bank(1);
+    for (y = 0; y < 25; y++) for (x = 0; x < 40; x++) {
+        i = y < 12 ? 12 - y : y - 12; j = x < 20 ? 19 - x : x - 20; a = quad[i * 20 + j]; k = a & 31; a >>= 5;
+        if (x < 20) k = 32 - k; if (y < 12) k = 64 - k;                                         /* angle 0-63 */
+        i = a < 8 ? 0 : a < 13 ? 1 : a < 24 ? 2 : 3;
+        poke(TUN + y * 40 + x, TTEX + i * 2048 + (a & 31) * 32 + (k & 31));
+    }
+    for (i = 0; i < 4; i++) for (y = 0; y < 64; y++) for (x = 0; x < 32; x++) {
+        k = (y & 7) == 0 || ((x + ((y & 8) >> 1)) & 7) == 0 ? 1 : (y >> 3 & 1) ^ (x >> 3 & 1) ? 2 : 0;
+        a = "@#+.%=:.  ' "[(k == 2 ? 0 : k == 0 ? 4 : 8) + i]; poke(TTEX + i * 2048 + y * 32 + x, a << 8 | a);
+    }
+    bank(0);
 }
 
-#define fl ((int *)buf)                 /* fire; stars: 1 = covered by a letter */
+int fl[40 * 26 + 2];                    /* fire; stars: 1 = covered by a letter */
 /* solid half-bright letters */
 void big(int x, int y, const char *s)
 {
@@ -123,15 +162,12 @@ void stars(void)
 void plasma(void)
 {
     static int i, y, a, b, c, d;
-    static const char ramp[17] = "  .,:;+=*x%#&@MM";
-    wait_for("PLASMA");
-    for (i = 0; i < 800; i++) { y = (i >> 3) & 31; if (y > 15) y = 31 - y; a = ramp[y]; y = ((i + 4) >> 3) & 31; if (y > 15) y = 31 - y; buf[i] = a << 8 | ramp[y]; }      /* second cell half a step further */
     begin("PLASMA   1920 cells per picture"); a = b = c = d = 0;
     while (more()) {
         a += 3; b -= 2; c += 5; d++;
         for (i = 0; i < 40; i++) col[i] = (SIN(i * 5 + a) >> 1) + (SIN(i * 3 + b) >> 2) + 192;
         p = SCR + 40;
-        for (y = 1; y < 25; y++) { r = bb + 192 + (SIN(y * 7 + c) >> 1) + (SIN(y * 4 - a + d) >> 2); X40(PL) p += 40; }
+        for (y = 1; y < 25; y++) { r = RAMP + 192 + (SIN(y * 7 + c) >> 1) + (SIN(y * 4 - a + d) >> 2); X40(PL) p += 40; }
         FLASH
     }
 }
@@ -191,41 +227,26 @@ void cube(void)
     }
 }
 
-/* ------------------------------------------------------------------ 4 tunnel: table of addresses in the texture + offset */
+/* ------------------------------------------------------------------ 4 tunnel: table of addresses + offset */
 #define TU(n) poke(p + n, peek(peek(q + n) + o));
 void tunnel(void)
 {
-    static int y, a, d, i, j, k, x;
-    wait_for("TUNNEL");
-    for (y = 0; y < 25; y++) for (x = 0; x < 40; x++) {
-        i = y < 12 ? 12 - y : y - 12; j = x < 20 ? 19 - x : x - 20; a = quad[i * 20 + j]; k = a & 31; a >>= 5;
-        if (x < 20) k = 32 - k; if (y < 12) k = 64 - k;                                         /* angle 0-63 */
-        i = a < 8 ? 0 : a < 13 ? 1 : a < 24 ? 2 : 3;
-        buf[y * 40 + x] = bb + 1000 + i * 512 + (a & 15) * 16 + (k & 15);
-    }
-    for (i = 0; i < 4; i++) for (y = 0; y < 32; y++) for (x = 0; x < 16; x++) {                 /* 4 brightness levels, 16 x 16, every one twice */
-        k = (y & 7) == 0 || ((x + ((y & 8) >> 1)) & 7) == 0 ? 8 : (y ^ x) & 8 ? 0 : 4;
-        j = "@#+.%=:.  ' "[k + i]; buf[1000 + i * 512 + y * 16 + x] = j << 8 | j;
-    }
+    static int y, a, d;
     begin("TUNNEL"); a = d = 0;
     while (more()) {
         d -= 2; a = (SIN(now >> 1) >> 3) + 32;
-        o = (d & 15) * 16 + (a & 15); p = SCR + 40; q = bb + 40;
+        bank(1); o = (d & 15) * 32 + (a & 31); p = SCR + 40; q = TUN + 40;
         for (y = 1; y < 25; y++) { X40(TU) p += 40; q += 40; }
-        FLASH
+        bank(0); FLASH
     }
 }
 
 /* ------------------------------------------------------------------ 5 rotozoomer: texture 16 x 16, u and v as 16 bit fractions */
-#define RZ(n) poke(p + n, peek(bb + ((r + col[n]) >> 12) + (o + cv[n] >> 8 & 0xF0)));
+#define RZ(n) poke(p + n, peek(RTEX + ((r + col[n]) >> 12) + (o + cv[n] >> 8 & 0xF0)));
 int cv[40];
 void rotozoom(void)
 {
     static int i, y, a, z, du, dv; static u16 u, v;
-    static const char *const tile[16] = {   /* 16 x 16 */
-        "@@@@@@@@........", "@      @........", "@ #  # @..####..", "@ #  # @..#..#..", "@ #### @..####..", "@ #  # @..#.....", "@ #  # @..#.....", "@@@@@@@@........",
-        "::::::::%%%%%%%%", "::::::::%      %", ":: *  *:% #  # %", ":::    :% #  # %", ":: *  *:% #### %", ":: ****:%    # %", "::::::::%    # %", "::::::::%%%%%%%%" };
-    for (i = 0; i < 256; i++) { a = tile[i >> 4][i & 15]; buf[i] = a << 8 | a; }
     begin("ROTOZOOMER"); a = 0;
     while (more()) {
         a += 3; z = SIN(a + (a >> 1)) + 330;                                /* 74 .. 586 */
@@ -262,52 +283,38 @@ void fire(void)
 #define RI(n) poke(p + n, peek(r + peek(q + n) + peek(o + n)));
 void rings(void)
 {
-    static int y, x, i; static u16 k, a, c; static const u16 pat[3] = { 0x2020, 0x4040, 0x2E2E };        /* 0+0, 0+1, 1+1: exclusive or without XOR, the CPU has none */
-    wait_for("INTERFERENCE");           /* ring number modulo 2 around the centre, 64 x 40. Squares grow by additions, the root follows */
-    for (y = 0; y < 20; y++) {
-        a = (u16)(y * y) * 7 / 10; for (x = 0, k = 0; x < 32; x++) {
-            c = a + x * x; while (k * k + k < c) k++;
-            for (i = 0; i < 4; i++) buf[(i & 1 ? 20 + y : 19 - y) * 64 + (i & 2 ? 32 + x : 31 - x)] = k / 3 & 1;
-        }
-    }
+    static int y; static u16 k; static const u16 pat[3] = { 0x2020, 0x4040, 0x2E2E };        /* 0+0, 0+1, 1+1: exclusive or without XOR, the CPU has none */
     begin("INTERFERENCE");
     r = wordaddr(pat);
     while (more()) {
         k = now >> 1; p = SCR + 40;
-        q = bb + (7 + (SIN(k) * 7 >> 8)) * 64 + 12 + (COS(k + (k >> 1)) * 3 >> 6);
-        o = bb + (7 + (COS(k + 70) * 7 >> 8)) * 64 + 12 + (SIN(k * 2) * 3 >> 6);
-        for (y = 1; y < 25; y++) { X40(RI) p += 40; q += 64; o += 64; }
+        q = DIST + (12 + (SIN(k) * 3 >> 6)) * 80 + 20 + (COS(k + (k >> 1)) * 5 >> 6);
+        o = DIST + (12 + (COS(k + 70) * 3 >> 6)) * 80 + 20 + (SIN(k * 2) * 5 >> 6);
+        for (y = 1; y < 25; y++) { X40(RI) p += 40; q += 80; o += 80; }
         FLASH
     }
 }
 
 /* ------------------------------------------------------------------ 8 landscape, front to back */
 #define ZN 20
-/* unrounded height, repeats after 64 x 32 points */
-int land(int x, int y) { return (SIN(x * 4) + SIN(y * 8 + 40) + SIN(x * 4 + y * 8 + 90) + (SIN(x * 12 + y * 8) >> 1) + (SIN(y * 16 - x * 8) >> 1) >> 3) + 60; }
+int yt[ZN][32];
 void voxel(void)
 {
-    static int i, z, a, c, s, h, tz, y; static u16 x0, y0, x, yy, dx, dy, m, g, top, map; static u16 st[ZN];
-    wait_for("VOXEL LANDSCAPE");
+    static int i, z, a, c, s, h, tz, y; static u16 x0, y0, x, yy, dx, dy, m, g, top; static u16 st[ZN];
     for (z = 0; z < ZN; z++) { st[z] = z < 6 ? 1 : z < 13 ? 2 : 4; }
-    for (z = 0, a = 2; z < ZN; z++) { a += st[z]; for (i = 0; i < 32; i++) { y = 4 + (36 - i) * 18 / (a + 1); buf[2048 + z * 32 + i] = y > 25 ? 25 : y < 1 ? 1 : y; } }
-    for (h = 0; h < 32; h++) for (i = 0, tz = land(0, h); i < 64; i++) {                        /* height * 256 + character, light from the side */
-        a = tz; tz = land(i + 1, h); z = a >> 2; if (z < 6) z = 6; if (z > 31) z = 31;
-        c = 8 + a - tz; if (c < 0) c = 0; if (c > 15) c = 15; buf[h * 64 + i] = z << 8 | (z == 6 ? '~' : ".,:;-+=*x%#&@@MM"[c]);
-    }
-    map = bb;
-    begin("VOXEL LANDSCAPE   2048 points, 40 rays"); x0 = 0; y0 = 0;
+    for (z = 0, a = 2; z < ZN; z++) { a += st[z]; for (i = 0; i < 32; i++) { y = 4 + (36 - i) * 18 / (a + 1); yt[z][i] = y > 25 ? 25 : y < 1 ? 1 : y; } }
+    begin("VOXEL LANDSCAPE   4096 points, 40 rays"); x0 = 0; y0 = 0;
     while (more()) {
         a = SIN(now >> 2) >> 2; c = COS(a); s = SIN(a); x0 += c * 4; y0 += s * 4;
         for (i = 0; i < 40; i++) {
             dx = c * 4 - smq(s * 8, (i - 20) * 6); dy = s * 4 + smq(c * 8, (i - 20) * 6);
-            x = x0 + dx + dx; yy = y0 + dy + dy; top = 25; p = SCR + 960 + i; m = bb + 2048;
+            x = x0 + dx + dx; yy = y0 + dy + dy; top = 25; p = SCR + 960 + i; m = wordaddr(yt);
             for (z = 0; z < ZN; z++) {
                 if (z == 6 || z == 13) { dx += dx; dy += dy; }              /* longer steps far away */
                 x += dx; yy += dy;
-                g = peek(map + (yy >> 4 & 0x7C0) + (x >> 10));
-                h = peek(m + (g >> 8)); m += 32;
-                if ((u16)h < top) { g &= 255; g = g << 8 | g; do { poke(p, g); p -= 40; } while (--top != h); if (top == 1) break; }
+                g = (yy >> 4 & 0xFC0) + (x >> 10);
+                h = peek(m + peek(HMAP + g)); m += 32;
+                if ((u16)h < top) { g = peek(CMAP + g); do { poke(p, g); p -= 40; } while (--top != h); if (top == 1) break; }
             }
             while (top > 1) { poke(p, 0x2020); p -= 40; top--; }
         }
@@ -348,7 +355,7 @@ int main(int argc, char **argv)
 {
     int i, one = 0, k; char b[8];
     if (argc > 1) one = atoi(argv[1]);
-    cls(); gotoxy(120, 24); put(26, 11, "MEGADEMO/64"); put(22, 14, "SPACE = next   S = sound   Q = quit"); tables();
+    cls(); gotoxy(120, 24); put(26, 11, "MEGADEMO/64  calculating ..."); put(22, 14, "SPACE = next   S = sound   Q = quit"); tables();
     while (kbhit()) getch();
     for (i = 0; i < 9 && !quit; i++) {
         if (one >= 1 && one <= 9) i = one - 1;

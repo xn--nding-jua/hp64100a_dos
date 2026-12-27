@@ -6,9 +6,7 @@
  *
  * Picture: 80 x 25 text. "Inverse" is a half-bright solid area on this machine, that makes the walls.
  * An attribute character occupies a cell, therefore it is placed exactly on the edges (black outline).
- * The CPU has no multiplication: everything in the inner loops comes from tables. The program runs with 64 KB RAM,
- * the banks 4000-7FFF are not used. Therefore logarithms in the projection, and memory is used twice:
- * the title page becomes the table of reciprocals, the text of the level becomes the table of squares.
+ * The CPU has no multiplication: everything in the inner loops comes from tables in RAM bank 0 (4000-7FFF).
  */
 #include <dos64.h>
 #include <string.h>
@@ -16,16 +14,15 @@
 #define SCR   0xFA18u
 #define ROWS  22                        /* rows of the 3D view, the status bar has 3 */
 
-typedef unsigned int u16;
+/* ---- bank 0, word addresses */
+#define YT    0x4000u                   /* 33 x 256: screen row for relative height (-16..16) and distance/16 */
+#define RECIP 0x6100u                   /* 768: 131072 / i */
+#define MAPW  0x6400u                   /* 32 x 32 sector numbers */
+#define SQ    0x6800u                   /* 512: n * n / 4, products without multiplying */
+#define FLT   0x6A00u                   /* floor and ceiling patterns: 3 masks x 8 textures x 32 rows */
+#define SPR   0x6D00u                   /* sprites: 16 columns x 16 rows each */
 
-/* ---- tables */
-#define YN 289                          /* 96 for the height + 192 for the distance + 1 */
-u16 yup[YN], ydn[YN], lg[256];          /* screen row above and below the horizon for log(distance) - log(height), 24 steps per factor 2 */
-u16 map[1024];                          /* 32 x 32 sector numbers */
-u16 flt[3 * 44];                        /* floor patterns: 3 masks x 4 textures x 11 rows below the horizon */
-extern char page[16][50], level[32][32];
-#define recip ((u16 *)page)             /* 384: 65536 / i */
-#define sq    ((u16 *)level)            /* 512: n * n / 4, products without multiplying */
+typedef unsigned int u16;
 
 /* ---- sectors: character in the map, floor, ceiling (1 = 8 DOOM units), wall texture, floor, ceiling pattern, light */
 enum { S_WALL, S_BRICK, S_TECH, S_EXIT, NSOLID, S_ROOM = NSOLID, S_HALL, S_YARD, S_NUKE, S_TUNNEL, S_ST1, S_ST2, S_PLAT,
@@ -35,11 +32,12 @@ int sfl[NSEC] = { 0,0,0,0, 2, 2, 2, 0, 2, 4, 6, 8, 5,10, 8, 2, 8,  2, 8, 2, 2, 2
 int scl[NSEC] = { 0,0,0,0,11,16,17,16, 9,16,16,16, 9,14,15,16,15,  2, 8, 2, 2, 2, 2 };
 const int stx[NSEC] = { 0,1,2,5, 0, 0, 1, 1, 0, 4, 4, 4, 1, 1, 2, 4, 2,  3, 3, 3, 3, 3, 3 };
 const int sfp[NSEC] = { 0,0,0,0, 0, 0, 1, 2, 0, 3, 3, 0, 3, 3, 0, 3, 0,  3, 3, 3, 3, 3, 3 };
+const int scp[NSEC] = { 0,0,0,0, 4, 5, 6, 5, 4, 5, 5, 5, 4, 4, 4, 5, 4,  4, 4, 4, 4, 4, 4 };
 int slt[NSEC]       = { 0,0,0,0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0,  0, 0, 0, 0, 0, 0 };
 #define DOORS 6
 int dst[DOORS], dtm[DOORS];             /* 0 closed, 1 opening, 2 open, 3 closing */
 
-char level[32][32] = {              /* overwritten by the table sq */
+const char *const level[32] = {
 "################################",
 "#######HHHHHHHHHHHHHH###########",
 "######H,,,,,,,,,,,,,,H##########",
@@ -89,7 +87,7 @@ const char things[] = {                 /* type, x, y */
 
 /* ---- sprites, 12 x 10. Blank = transparent, ` = black, ~ = half-bright area */
 enum { F_ZOMB, F_ZOMB2, F_ZSHOT, F_IMP, F_IMP2, F_ISHOT, F_DEAD, F_BARREL, F_BALL, F_BOOM, F_BOOM2, F_MEDKIT, F_AMMO, F_KEY, F_SGUN, F_ARMOR, F_LAMP, NFRAME };
-char art[NFRAME][120] = {              /* 10 rows of text -> tables() turns them into 12 columns of 5 words */
+const char *const art[NFRAME] = {
 "    `##`    " "    `oo`    " "   `-MM-`   " "  `@%##%@`  " "  @`@##@`@  " "  @=====[]  " "   `%##%`   " "   `#``#`   " "   `#``#`   " "   =#``#=   ",
 "    `##`    " "    `oo`    " "   `-MM-`   " "  `@%##%@`  " "  @`@##@`@  " "  @=====[]  " "   `%##%`   " "   `#`##`   " "  `#``=#    " "  =#`       ",
 "    `##`    " "    `oo`    " "   `-MM-`   " "  `@%##%@`  " "  `@@`**`@  " "  `=`*WW*`  " "   `%`**`   " "   `#``#`   " "   `#``#`   " "   =#``#=   ",
@@ -123,16 +121,15 @@ const char *const wart[5] = {
 
 /* ---- wall patterns: 8 textures x 8 brightness levels. Bit 7 = inverse */
 #define I(c) ((c) | 0x80)
-#define W4(a, b, c, d) (a) * 257, (b) * 257, (c) * 257, (d) * 257       /* both bytes the same */
-const u16 wtab[64] = {
-    W4(I(' '), I(' '), I(':'), I('%')), W4('#', '+', ':', '.'),/* 0 metal */
-    W4(I('.'), I('='), I('#'), I('%')), W4('%', '=', '-', '.'),/* 1 rock, brick */
-    W4(I(' '), I('|'), I('H'), I('H')), W4('H', '|', ':', '.'),/* 2 computer */
-    W4(I('-'), I('-'), I('='), I('=')), W4('=', '-', ':', '.'),/* 3 door */
-    W4('#', '=', '=', '-'), W4('-', '-', '.', '.'),/* 4 step */
-    W4('X', 'X', 'X', 'X'), W4('x', 'x', ':', '.'),/* 5 exit switch */
-    W4(I('B'), I('B'), I('B'), 'B'), W4('b', 'b', ':', '.'),/* 6 blue door */
-    W4(I('|'), I('|'), I('|'), I('|')), W4('|', '|', ':', '.') /* 7 joints */ };              /* 7 joints */
+const char wpat[64] = {
+    I(' '), I(' '), I(':'), I('%'), '#', '+', ':', '.',             /* 0 metal */
+    I('.'), I('='), I('#'), I('%'), '%', '=', '-', '.',             /* 1 rock, brick */
+    I(' '), I('|'), I('H'), I('H'), 'H', '|', ':', '.',             /* 2 computer */
+    I('-'), I('-'), I('='), I('='), '=', '-', ':', '.',             /* 3 door */
+    '#', '=', '=', '-', '-', '-', '.', '.',                         /* 4 step */
+    'X', 'X', 'X', 'X', 'x', 'x', ':', '.',                         /* 5 exit switch */
+    I('B'), I('B'), I('B'), 'B', 'b', 'b', ':', '.',                /* 6 blue door */
+    I('|'), I('|'), I('|'), I('|'), '|', '|', ':', '.' };              /* 7 joints */
 const int shade[16] = { 0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,6 };
 
 /* ---- state of the game */
@@ -143,16 +140,16 @@ unsigned seed = 0xACE1;
 /* ---- variables of the renderer. All global: the compiler puts the busiest ones into the base page */
 u16 L[ROWS], R[ROWS], pf[ROWS];         /* two columns that share the words, attribute state of the rows */
 u16 colp, mask, fofs; int X;
-u16 rdx, rdy, ddx, ddy, sx, sy, d, pos, idx, ld, side, s, t, p, w, f; int stepx, stepy; u16 yt, yb, y1;
+u16 rdx, rdy, ddx, ddy, sx, sy, d, pos, idx, side, s, t, p, w, f; int stepx, stepy; u16 yt, yb, y1;
 u16 lpos, lside;
-u16 cbase[NSEC], fbase[NSEC], fpt[NSEC], mapb;
-u16 zb, cd, ct, cb, zmid, zmax;         /* of the current column: distance of the wall; distance, top and bottom of the last step */ int busycol[80];      /* busycol: bit 0 = sprites, bit 1 = weapon in this column */
-int sint[256];                          /* sine, 256 = 1; 256 steps per turn */
-#define COS(a) sint[((a) + 64) & 255]
+u16 cbase[NSEC], fbase[NSEC], cpt[NSEC], fpt[NSEC];
+u16 zb[80], cd[80]; u16 ct[80], cb[80], zmax; int busycol[80];      /* busycol: bit 0 = sprites, bit 1 = weapon in this column */
+int sint[320];                          /* sine, 256 = 1; 256 steps per turn */
+#define COS(a) sint[((a) & 255) + 64]
 #define SIN(a) sint[(a) & 255]
 #define MAXV 10
 int vz[MAXV], vx0[MAXV], vx1[MAXV], vtop[MAXV], vbot[MAXV], vus[MAXV], vvs[MAXV], vth[MAXV]; u16 vu[MAXV], vv[MAXV], vsp[MAXV]; int vord[MAXV], nv;
-int skyl[64];
+int skyl[64]; u16 wtab[64];             /* wall patterns, both bytes the same */
 
 int rnd(void) { seed = seed * 25173u + 13849u; return seed >> 8; }
 
@@ -161,9 +158,9 @@ u16 mq(u16 v, u16 f)
 {
     static u16 r; static int k;
     k = (v >> 8) - f; if (k < 0) k = -k;
-    r = sq[(v >> 8) + f] - sq[k];
+    r = peek(SQ + (v >> 8) + f) - peek(SQ + k);
     v &= 255; k = v - f; if (k < 0) k = -k;
-    return r + ((sq[v + f] - sq[k]) >> 8);
+    return r + ((peek(SQ + v + f) - peek(SQ + k)) >> 8);
 }
 int smq(int v, int f)                   /* the same with sign */
 {
@@ -180,23 +177,36 @@ void number(int x, int y, unsigned n, int w) { int c = '0'; while (w--) { vputc(
 void tables(void)
 {
     static const char q[65] = { 0,6,13,19,25,31,38,44,50,56,62,68,74,80,86,92,98,104,109,115,121,126,132,137,142,147,152,157,162,167,172,177,181,185,190,194,198,202,206,209,213,216,220,223,226,229,231,234,237,239,241,243,245,247,248,250,251,252,253,254,255,255,255,255,255 };
-    static const char fp[4][11] = { "  ...::::++", ",.,;,;;%;;;", "~-~-~-~-~-~", " ..--======" };       /* from the horizon to the player */
-    static const u16 oct[24] = { 49152,47753,46393,45072,43789,42542,41331,40154,39011,37900,36821,35773,34755,33765,32804,31870,30962,30081,29224,28392,27584,26799,26036,25294 };
-    static char t[120]; u16 i, j, k, a, b, c;
-    for (i = 0; i <= 64; i++) { k = q[i]; if (i > 60) k = 256; sint[i] = k; sint[128 - i] = k; sint[128 + i] = -k; sint[256 - i & 255] = -k; }
-    sint[0] = sint[128] = 0;
-    for (i = 0; i < 1024; i++) { k = 0; while (schar[k] != level[i >> 5][i & 31]) k++; map[i] = k; } mapb = wordaddr(map);
-    for (i = 0, a = 0; i < 512; i++) { sq[i] = a; a += (i + 1) >> 1; }                              /* n^2/4 rounded down */
-    for (i = 0; i < 384; i++) recip[i] = i < 3 ? 0x7FFF : 65535u / i;
-    /* rows = 768 * 2^(-t/24), in 1/64 */
-    for (i = 0; i < YN; i++) { a = oct[i % 24] >> i / 24; yup[i] = a >= 736 ? 0 : (736 - a) >> 6; ydn[i] = a >= 736 ? ROWS : (736 + a) >> 6; }
-    for (i = 1, j = 0; i < 256; i++) { a = 49152u / i; while (oct[j % 24] >> j / 24 > a) j++; lg[i] = j; }
-    for (k = 0; k < 3; k++) for (i = 0; i < 4; i++) for (j = 0; j < 11; j++) { b = fp[i][j]; flt[k * 44 + i * 11 + j] = k == 0 ? b << 8 : k == 1 ? b : b << 8 | b; }
-    for (k = 0; k < NFRAME; k++) {
-        for (i = 0; i < 120; i++) t[i] = art[k][i];
-        for (i = 0; i < 12; i++) for (j = 0; j < 10; j++) { c = t[j * 12 + i]; art[k][i * 10 + j] = c == ' ' ? 0 : c == '`' ? ' ' : c == '~' ? I(' ') : c; }
+    static const char fp[8][12] = {     /* patterns by distance from the horizon; 0-3 floors, 4-7 ceilings */
+        "   ...::::+", " .,.,;,;;%;", "~~~~~~~~~~~", "  ..--=====", "           ", "         . ", "           ", "           " };
+    unsigned i, j, k, a, b; unsigned c;
+    bank(0);
+    for (i = 0; i <= 64; i++) { k = q[i]; if (i > 60) k = 256; sint[i] = k; sint[128 - i] = k; sint[128 + i] = -k; sint[256 - i] = -k; }
+    for (i = 0; i < 64; i++) sint[256 + i] = sint[i];
+    sint[0] = sint[128] = sint[256] = 0;
+    for (i = 0, a = 0; i < 512; i++) { poke(SQ + i, a); a += (i + 1) >> 1; }                        /* n^2/4 rounded down */
+    for (i = 0; i < 768; i++) { if (i < 5) a = 0x7FFF; else { a = 65535u / i; b = 65535u - a * i; a += a; if (b + b >= i) a++; } poke(RECIP + i, a); }
+    vputs(33, 20, "[====      ]");
+    for (i = 0; i < 256; i++) {         /* row = 11 - height * 3 / distance, distance in 1/16 */
+        a = i ? 48u * 64 / i : 3072;    /* rows per height unit, 1/64 */
+        b = 11 * 64 + 32;
+        for (j = 0; j <= 16; j++) { k = b >> 6; poke(YT + (16 - j) * 256 + i, k > ROWS ? ROWS : k); if (b < 0x7000) b += a; }
+        c = 11 * 64 + 32;
+        for (j = 0; j <= 16; j++) { poke(YT + (16 + j) * 256 + i, c >> 6); c = c > a ? c - a : 0; }
+        if (i == 128) vputs(33, 20, "[=======   ]");
+    }
+    for (i = 0; i < 64; i++) wtab[i] = wpat[i] * 257;
+    for (i = 0; i < 32; i++) for (j = 0; j < 32; j++) { k = 0; while (schar[k] != level[i][j]) k++; poke(MAPW + i * 32 + j, k); }
+    for (k = 0; k < 3; k++) for (i = 0; i < 8; i++) for (j = 0; j < ROWS; j++) {
+        a = j < 11 ? 10 - j : j - 11; b = fp[i][a] * 257; if (b == 0x7E7E && (j ^ a) & 1) b = 0x2D2D;
+        poke(FLT + k * 256 + i * 32 + j, k == 0 ? b & 0xFF00 : k == 1 ? b & 255 : b);
+    }
+    for (k = 0; k < NFRAME; k++) for (i = 0; i < 12; i++) for (j = 0; j < 10; j++) {
+        c = art[k][j * 12 + i]; if (c == ' ') c = 0; else if (c == '`') c = ' '; else if (c == '~') c = I(' ');
+        poke(SPR + k * 256 + i * 16 + j, c * 257);
     }
     for (i = 0, a = 6; i < 64; i++) { skyl[i] = a; j = rnd(); if (j & 64) { if (j & 1) { if (a < 9) a++; } else if (a > 4) a--; } }
+    vputs(33, 20, "[==========]");
 }
 
 /* ------------------------------------------------------------------ 3D view */
@@ -217,45 +227,45 @@ void ray(void)
 {
     static u16 g; static int k, neg;
     /* first intersections with the grid, distances perpendicular to the screen, 256 = one cell */
-    neg = rdx; if (neg < 0) { ddx = recip[(u16)-neg >> 6]; stepx = -1; sx = mq(ddx, px & 255); }
-    else { ddx = recip[rdx >> 6]; stepx = 1; sx = mq(ddx, 256 - (px & 255)); }
-    neg = rdy; if (neg < 0) { ddy = recip[(u16)-neg >> 6]; stepy = -32; sy = mq(ddy, py & 255); }
-    else { ddy = recip[rdy >> 6]; stepy = 32; sy = mq(ddy, 256 - (py & 255)); }
-    pos = mapb + ((u16)py >> 8) * 32 + ((u16)px >> 8); s = peek(pos);
-    yt = msgtime ? 1 : 0; yb = ROWS; cd = 0xFFFF;
+    neg = rdx; if (neg < 0) { ddx = peek(RECIP + ((u16)-neg >> 5)); stepx = -1; sx = mq(ddx, px & 255); }
+    else { ddx = peek(RECIP + (rdx >> 5)); stepx = 1; sx = mq(ddx, 256 - (px & 255)); }
+    neg = rdy; if (neg < 0) { ddy = peek(RECIP + ((u16)-neg >> 5)); stepy = -32; sy = mq(ddy, py & 255); }
+    else { ddy = peek(RECIP + (rdy >> 5)); stepy = 32; sy = mq(ddy, 256 - (py & 255)); }
+    pos = MAPW + ((u16)py >> 8) * 32 + ((u16)px >> 8); s = peek(pos);
+    yt = msgtime ? 1 : 0; yb = ROWS; cd[X] = 0xFFFF;
     while (1) {
         while (1) {                     /* from cell to cell until the sector changes */
             if (sx < sy) { sx += ddx; if ((t = peek(pos += stepx)) != s) { d = sx - ddx; side = 0; break; } }
             else { sy += ddy; if ((t = peek(pos += stepy)) != s) { d = sy - ddy; side = 1; break; } }
         }
-        idx = d >> 4; if (idx > 255) idx = 255; ld = lg[idx];
+        idx = d >> 4; if (idx > 255) idx = 255;
         /* ceiling and floor of the sector the ray leaves */
-        y1 = peek(cbase[s] + ld);
+        y1 = peek(cbase[s] + idx);
         if (y1 > yt) {
             if (y1 > yb) y1 = yb;
             if (s == S_YARD) {          /* sky with mountains, they turn with the player */
                 g = skyl[(pa + (X >> 1) + 128) >> 1 & 63]; if (g < yt) g = yt; if (g > y1) g = y1;
                 FILL(yt, g, 0x2020 & mask)
                 if (g < y1) { FILL(g, y1, 0x3A3A & mask) poke(colp + g, 0x5E5E & mask); }
-            } else FILL(yt, y1, 0x2020 & mask)
+            } else PATT(yt, y1, cpt[s] + fofs)
             yt = y1;
         }
-        y1 = peek(fbase[s] + ld);
+        y1 = peek(fbase[s] + idx);
         if (y1 < yb) { if (y1 < yt) y1 = yt; PATT(y1, yb, fpt[s] + fofs) yb = y1; }
         if (yt >= yb) break;
         if (t < NSOLID) { g = wall(t == S_EXIT ? 5 : stx[t], s); FILL(yt, yb, g) break; }
         /* parts of the wall above and below the opening */
         k = 0;
-        y1 = peek(cbase[t] + ld);
+        y1 = peek(cbase[t] + idx);
         if (y1 > yt) { if (y1 > yb) y1 = yb; g = t == S_DD ? 6 : stx[t]; if (t != S_YARD) { g = wall(g, s); FILL(yt, y1, g) } else { FILL(yt, y1, 0x2020 & mask) } yt = y1; k = 1; }
-        y1 = peek(fbase[t] + ld);
+        y1 = peek(fbase[t] + idx);
         if (y1 < yb) { if (y1 < yt) y1 = yt; g = wall(stx[t], s); FILL(y1, yb, g) yb = y1; k = 1; }
         lpos = pos;
         if (yt >= yb) break;
-        if (k) { cd = d; ct = yt; cb = yb; }
+        if (k) { cd[X] = d; ct[X] = yt; cb[X] = yb; }
         s = t;
     }
-    lpos = pos; lside = side; zb = d; if (d > zmax) zmax = d; if (X == 40) zmid = d;
+    lpos = pos; lside = side; zb[X] = d; if (d > zmax) zmax = d;
 }
 
 /* sprites in this column, far ones first */
@@ -265,12 +275,12 @@ void sprites(void)
     for (n = 0; n != nv; n++) {
         i = vord[n];
         if (X < vx0[i] || X >= vx1[i]) continue;
-        q = vu[i] >> 8; q = vsp[i] + (q << 2) + q; vu[i] += vus[i];
-        z = vz[i]; if (z >= zb) continue;
+        q = vsp[i] + (vu[i] >> 8) * 16; vu[i] += vus[i];
+        z = vz[i]; if (z >= zb[X]) continue;
         y = vtop[i]; b = vbot[i]; v = vv[i]; vs = vvs[i]; c = msgtime ? 1 : 0;
-        if (z > cd) { if (b > cb) b = cb; c = ct; }
+        if (z > cd[X]) { if (b > cb[X]) b = cb[X]; c = ct[X]; }
         while (y < c) { y++; v += vs; }
-        for (; y < b; y++) { c = peek(q + (v >> 9)); if (v & 256) c &= 255; else c >>= 8; if (c) poke(colp + y, (c << 8 | c) & mask); v += vs; }
+        for (; y < b; y++) { if (c = peek(q + (v >> 8))) poke(colp + y, c & mask); v += vs; }
     }
 }
 void hand(void)                         /* weapon */
@@ -291,38 +301,31 @@ void edge(int y)
     pf[y] = f & 0x80 ? 0x8080 : 0; poke(p + y * 40, h | l);
 }
 #define ROW(n) w = L[n] | R[n]; f = w & 0x8080; if (f == pf[n]) poke(p + n * 40, w & 0x7F7F); else edge(n);
-void first(void)                        /* the leftmost pair: every row starts with its attribute */
-{
-    static u16 n; for (n = msgtime ? 1 : 0; n < ROWS; n++) { w = L[n] | R[n]; pf[n] = w & 0x80 ? 0x8080 : 0; poke(p + n * 40, w & 0x7F | (w & 0x80 ? 0x9000 : 0x8000)); }
-}
+#define ROW0(n) w = L[n] | R[n]; if (w & 0x80) { pf[n] = 0x8080; poke(p + n * 40, w & 0x7F | 0x9000); } else { pf[n] = 0; poke(p + n * 40, w & 0x7F | 0x8000); }
 
-/* where the rows of a surface h above the eye start: index = log(distance) + 96 - log(h) */
-u16 level_of(int h)
-{
-    if (!h) h = 1;
-    if (h > 16) h = 16; if (h < -16) h = -16;
-    return h > 0 ? wordaddr(yup) + 96 - lg[h] : wordaddr(ydn) + 96 - lg[-h];
-}
 void view(void)
 {
     static int c, sn, k; static u16 ax, ay, dx, dy;
     c = COS(pa); sn = SIN(pa); k = pz + 5;
     for (p = 0; p < NSEC; p++) {
-        cbase[p] = level_of(scl[p] - k); fbase[p] = level_of(sfl[p] - k); fpt[p] = wordaddr(flt) + sfp[p] * 11 - 11;
+        cbase[p] = YT + (scl[p] - k + 16) * 256; fbase[p] = YT + (sfl[p] - k + 16) * 256;
+        cpt[p] = FLT + scp[p] * 32; fpt[p] = FLT + sfp[p] * 32;
     }
     /* direction of the leftmost ray and step from column to column, 16384 = 1 */
     ax = c * 64 + sn * 64; ay = sn * 64 - c * 64; dx = -(sn * 8 / 5); dy = c * 8 / 5;
-    if (detail) { dx += dx; dy += dy; mask = 0xFFFF; fofs = 88; colp = wordaddr(L); for (k = 0; k < ROWS; k++) R[k] = 0; }
+    if (detail) { dx += dx; dy += dy; mask = 0xFFFF; fofs = 512; colp = wordaddr(L); for (k = 0; k < ROWS; k++) R[k] = 0; }
     lpos = 0; zmax = 0;
     for (X = 0; X < 80; X++) {
         if (!detail) { colp = wordaddr(L); mask = 0xFF00; fofs = 0; }
         rdx = ax; rdy = ay; ray(); if (busycol[X]) { if (busycol[X] & 1) sprites(); if (busycol[X] & 2) hand(); }
         ax += dx; ay += dy;
-        if (!detail) { X++; colp = wordaddr(R); mask = 0xFF; fofs = 44; rdx = ax; rdy = ay; ray(); if (busycol[X]) { if (busycol[X] & 1) sprites(); if (busycol[X] & 2) hand(); } ax += dx; ay += dy; }
-        else { for (k = 0; k < nv; k++) if (X + 1 >= vx0[k] && X + 1 < vx1[k]) vu[k] += vus[k]; X++; }
+        if (!detail) { X++; colp = wordaddr(R); mask = 0xFF; fofs = 256; rdx = ax; rdy = ay; ray(); if (busycol[X]) { if (busycol[X] & 1) sprites(); if (busycol[X] & 2) hand(); } ax += dx; ay += dy; }
+        else { for (k = 0; k < nv; k++) if (X + 1 >= vx0[k] && X + 1 < vx1[k]) vu[k] += vus[k]; X++; zb[X] = zb[X - 1]; }
         p = SCR + ((u16)X >> 1);
         if (X == 1) {
-            first();
+            if (!msgtime) { ROW0(0) }
+            ROW0(1) ROW0(2) ROW0(3) ROW0(4) ROW0(5) ROW0(6) ROW0(7) ROW0(8) ROW0(9) ROW0(10) ROW0(11)
+            ROW0(12) ROW0(13) ROW0(14) ROW0(15) ROW0(16) ROW0(17) ROW0(18) ROW0(19) ROW0(20) ROW0(21)
         } else {
             if (!msgtime) { ROW(0) }
             ROW(1) ROW(2) ROW(3) ROW(4) ROW(5) ROW(6) ROW(7) ROW(8) ROW(9) ROW(10) ROW(11)
@@ -349,14 +352,14 @@ void project(void)
         fr = tspr[ty_];
         if (ty_ == T_ZOMBIE || ty_ == T_IMP) { if (tst[i] == AIM) fr += 2; else if (tst[i] == WALK && ttm[i] & 8) fr++; }
         if (ty_ == T_BOOM && ttm[i] < 12) fr++;
-        j = peek(mapb + ((u16)ty[i] >> 8) * 32 + ((u16)tx[i] >> 8));
+        j = peek(MAPW + ((u16)ty[i] >> 8) * 32 + ((u16)tx[i] >> 8));
         k = pz + 5 - sfl[j] - tsz[ty_];                         /* eye above the feet */
         h = (u16)(tsh[ty_] * 768) / (u16)z; wd = (u16)(tsw[ty_] * 1280u) / (u16)z; if (h < 1) h = 1; if (wd < 1) wd = 1;
         bot = k >= 0 ? 11 + (int)((u16)(k * 768 + (z >> 1)) / (u16)z) : 11 - (int)((u16)(-k * 768) / (u16)z);
         if (tst[i] == PAIN) x++;
         vz[nv] = z; vth[nv] = i; vx0[nv] = x - (wd >> 1); vx1[nv] = vx0[nv] + wd; vbot[nv] = bot; vtop[nv] = bot - h;
         if (vx1[nv] <= 0 || vx0[nv] >= 80) continue;
-        vus[nv] = 3071u / (u16)wd; vvs[nv] = 2559u / (u16)h; vsp[nv] = wordaddr(art) + fr * 60; vu[nv] = 0;
+        vus[nv] = 3071u / (u16)wd; vvs[nv] = 2559u / (u16)h; vsp[nv] = SPR + fr * 256; vu[nv] = 0;
         if (vx0[nv] < 0) vu[nv] = -vx0[nv] * vus[nv];
         for (j = vx0[nv] < 0 ? 0 : vx0[nv]; j < 80 && j < vx1[nv]; j++) busycol[j] |= 1;
         vv[nv] = 0; if (vtop[nv] < 0) { vv[nv] = -vtop[nv] * vvs[nv]; vtop[nv] = 0; }
@@ -392,7 +395,7 @@ void bar(void)
 void say(const char *z) { int i; for (i = 0; i < 40; i++) poke(SCR + i, 0x2020); vputc(0, 0, 0x80); strcpy(msg, z); text(2, 0, msg); msgtime = 100; }
 
 /* ------------------------------------------------------------------ game */
-int sector(int x, int y) { return peek(mapb + ((u16)y >> 8) * 32 + ((u16)x >> 8)); }
+int sector(int x, int y) { return peek(MAPW + ((u16)y >> 8) * 32 + ((u16)x >> 8)); }
 /* can someone who stands at height z enter this place? */
 int walkable(int x, int y, int z)
 {
@@ -465,7 +468,7 @@ void shoot(void)
     wframe = weapon ? 3 : 1; beep(); fired = 1;
     for (n = nv - 1; n >= 0; n--) {     /* nearest first */
         i = vord[n]; if (tt[vth[i]] < T_ZOMBIE || tt[vth[i]] > T_BARREL) continue;
-        if (vx0[i] <= 41 && vx1[i] >= 39 && (u16)vz[i] < zmid) { h = weapon ? (vz[i] < 900 ? 50 : 25) + (rnd() & 31) : 8 + (rnd() & 7); hit(vth[i], h); break; }
+        if (vx0[i] <= 41 && vx1[i] >= 39 && (u16)vz[i] < zb[40]) { h = weapon ? (vz[i] < 900 ? 50 : 25) + (rnd() & 31) : 8 + (rnd() & 7); hit(vth[i], h); break; }
     }
 }
 void use(void)
@@ -573,38 +576,32 @@ void automap(void)
 }
 
 /* ------------------------------------------------------------------ title */
-char page[16][50] = {                   /* overwritten by the table recip */
-"     ######      ####      ####    ##      ##     ",
-"     ##   ##   ##    ##  ##    ##  ###    ###     ",
-"     ##    ##  ##    ##  ##    ##  ####  ####     ",
-"     ##    ##  ##    ##  ##    ##  ## #### ##     ",
-"     ##    ##  ##    ##  ##    ##  ##  ##  ##     ",
-"     ##    ##  ##    ##  ##    ##  ##  ##  ##     ",
-"     ##   ##    ##  ##    ##  ##   ##      ##     ",
-"     ######       ##        ##     #        #     ",
-"                                                  ",
-"  HP 64100A edition    6.25 MHz, 64 KB, no MUL    ",
-"                                                  ",
-"Arrows move, turn   SPACE fire      E  open, use  ",
-"Z X    sideways     1 2   weapon    M  map        ",
-"SHIFT  run          D     detail    Q  quit       ",
-"                                                  ",
-"              Press any key to start              " };
 void solid(int x, int y, int n) { vputc(x, y, INVERSE); while (--n > 0) vputc(++x, y, ' '); vputc(++x, y, NORMAL); }
 void title(void)
 {
-    static int x, y, n;
+    static const char *const logo[] = {
+        "######      ####      ####    ##      ##",
+        "##   ##   ##    ##  ##    ##  ###    ###",
+        "##    ##  ##    ##  ##    ##  ####  ####",
+        "##    ##  ##    ##  ##    ##  ## #### ##",
+        "##    ##  ##    ##  ##    ##  ##  ##  ##",
+        "##    ##  ##    ##  ##    ##  ##  ##  ##",
+        "##   ##    ##  ##    ##  ##   ##      ##",
+        "######       ##        ##     #        #" };
+    int x, y, n;
     cls(); gotoxy(120, 24);
-    for (y = 0; y < 16; y++) for (x = 0; x < 50; x++) {
-        if (page[y][x] != '#') { if (page[y][x] != ' ') vputc(15 + x, 3 + y, page[y][x]); continue; }
-        n = 0; while (x < 50 && page[y][x] == '#') { n++; x++; } solid(15 + x - n, 3 + y, n); x--;
-    }
+    for (y = 0; y < 8; y++) for (x = 0; x < 40; x++) if (logo[y][x] == '#') { n = 0; while (x < 40 && logo[y][x] == '#') { n++; x++; } solid(20 + x - n, 3 + y, n); }
+    text(24, 13, "HP 64100A edition   6.25 MHz, no MUL");
+    text(24, 15, "\"Can it run DOOM?\"  -  yes, in text mode");
 }
 int main(void)
 {
     int k, v, c, sn, m, h, moved, oldk = 0;
     title(); tables();
-    while (kbhit()) getch();
+    vputs(20, 18, "Arrows  move, turn     SPACE  fire      E  open, use");
+    vputs(20, 19, "Z X     step sideways  1 2    weapon    M  map");
+    vputs(20, 20, "SHIFT   run            D      detail    Q  quit");
+    vputs(29, 23, "Press any key to start"); while (kbhit()) getch();
     k = getch(); seed ^= ticks(); if (k == 'q' || k == 'Q' || k == 3) { cls(); return 0; }
     newgame();
     while (1) {
