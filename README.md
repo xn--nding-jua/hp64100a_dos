@@ -26,11 +26,41 @@ and games like Pacman and Tetris:
 
 Additionally to the few games and the editor the system has a Basic-Interpreter that allows compiling basic-programs into native binaries for the HP5061-3011 CPU.
 
-[x] Language: Standard C, including recursion, pointers, structures, `long` types, and floating-point numbers. Notable omissions include bit fields, `long long` types, and the ability to pass structures as function parameters.
-[x] Library: Includes support for `printf`, `scanf`, file I/O, `malloc`, string manipulation, and mathematical functions.
-[x] Hardware: The `dos64.h` header provides access to the screen, keyboard, RS-232 interface, HP-IB (IEEE-488) bus, and memory banks. Note that disk drives connected to the HP-IB bus are inaccessible.
-[x] Examples: `hello`, `sieve` (prime number generation), `measure` (reading data from an instrument via the HP-IB bus), and `bounce` (demonstrating screen and keyboard interaction)
+* Language: Standard C, including recursion, pointers, structures, `long` types, and floating-point numbers. Notable omissions include bit fields, `long long` types, and the ability to pass structures as function parameters.
+* Library: Includes support for `printf`, `scanf`, file I/O, `malloc`, string manipulation, and mathematical functions.
+* Hardware: The `dos64.h` header provides access to the screen, keyboard, RS-232 interface, HP-IB (IEEE-488) bus, and memory banks. Note that disk drives connected to the HP-IB bus are inaccessible.
+* Examples: `hello`, `sieve` (prime number generation), `measure` (reading data from an instrument via the HP-IB bus), and `bounce` (demonstrating screen and keyboard interaction)
+
+Write your code using the header-files in this repository. Compile the code using one of these commands:
+
+* Just compile:
+`hcc.exe hello.c`
+
+* Compile and test it under MAME
+`hcc.exe hello.c -run`
+
+* Compile and copy it into the HPI-Image:
+`hcc.exe hello.c -disk dos64-hd.hpi`
+
+* Compile and send it via serial-port:
+`hcc.exe hello.c -send COM1`
+
+
+## Using disk-emulator to boot HP64100A
+
+If you have a CEC488 GPIB-ISA card, you can use HPDISK.COM to emulate the harddisk over GPIB:
+`hpdisk.com c:\dos64-hd.hpi`
+
+If you have another GPIB-card, try using the HPDrive-software from https://hp9845.net
+`hpdrive -a 0 -port 2b8 -l 1 -nosleep -7945 c:\dos64-hd.hpi`
 
 ## Blog post
 
 More pictures and some short video-clips can be found in my blog-post: https://chrisdevblog.com/2026/12/27/second-life-for-a-215-000-e-device-dos-64-for-the-hp64100a-logic-analyzer
+
+## Files in the release
+
+* dos64-hd.hpi - Image for the HP7945 harddisk
+* dos64-floppy.img - Image for a single floppy-disk
+* HPDISK.com - DOS disk-emulator for the CEC488 GPIB-ISA-Card
+* hcc.exe - Windows-C-Compiler for compiling code for DOS/64
