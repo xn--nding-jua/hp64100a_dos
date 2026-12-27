@@ -134,6 +134,13 @@ Der HP 64100A schreibt direkt in das Abbild, also Kopien verwenden. Nicht den Re
 
 ## Aufbau
 
-`src/` Kernel und Programme · `tools/hpc.py` Compiler · `tools/mkimg.py` Abbilder · `tools/hpibdisk.py` Plattenemulator für MAME ·
-`tools/mk.sh` baut alles (Git Bash) · `tests/run_tests.py` prüft alles in MAME (ca. 7 Minuten) · `images/` fertige Abbilder · `build/` Zwischenstände.
+`src/` Kernel und Programme
+`tools/hpc.py` Compiler
+`tools/mkimg.py` Abbilder
+`tools/hpibdisk.py` Plattenemulator für MAME
+`tools/mk.sh` baut alles (Git Bash)
+`tests/run_tests.py` prüft alles in MAME (ca. 7 Minuten)
+`images/` fertige Abbilder
+`build/` Zwischenstände.
+
 Eigene Programme: mit dem C-Compiler `hcc.exe` für Windows, siehe `..\CC\HANDBUCH.md`.
