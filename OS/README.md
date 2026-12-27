@@ -128,7 +128,9 @@ The HP 64100A writes directly to the image file, so please use copies. Do not po
 - The editor becomes sluggish with large files: jumping to line 890 in a 62 KB file takes 2 to 4 seconds.
 - The `FORMAT` command only performs physical formatting for internal 5¼" floppy disks; it does not support 8" floppy disks or hard drives.
 - The editor and the `COPY` command utilize switchable memory banks. If the physical hardware has less RAM than the MAME emulation, these banks will be the first to fail.
-- HP development tools (assemblers, emulation software) only function on the original hardware. ## Structure
+- HP development tools (assemblers, emulation software) only function on the original hardware.
+
+## Structure
 
 `src/` Kernel and programs · `tools/hpc.py` Compiler · `tools/mkimg.py` Disk images · `tools/hpibdisk.py` Disk emulator for MAME ·
 `tools/mk.sh` Builds everything (Git Bash) · `tests/run_tests.py` Verifies everything in MAME (approx. 7 minutes) · `images/` Finished disk images · `build/` Intermediate build files.
