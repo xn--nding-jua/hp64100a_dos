@@ -1,0 +1,4 @@
+rem488.py und hp_disk_protocol.py: Emulator fuer HP-Amigo-Laufwerke von F. Ulivi,
+Copyright (C) 2020-2024, Lizenz GNU GPL Version 2 oder spaeter (siehe Dateikopf).
+Unveraendert uebernommen. Dient nur als unabhaengige Gegenprobe des 9895A-Treibers;
+gestartet wird er ohne PyQt6-Oberflaeche ueber ../ulivi9895.py.

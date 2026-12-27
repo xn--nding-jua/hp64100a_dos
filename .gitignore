@@ -1,0 +1,23 @@
+# Python folders
+__pycache__
+
+# Windows binaries
+*.exe
+*.dll
+*.com
+
+# image-files
+*.hpi
+*.d88
+*.imd
+*.img
+*.td0
+
+# HP binaries
+OS/images/
+*.prg
+*.rtl
+
+# Other files
+*.log
+
