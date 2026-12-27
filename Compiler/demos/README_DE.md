@@ -1,7 +1,7 @@
 # DOOM und MEGADEMO für den HP 64100A (DOS/64)
 
 Beide Programme sind in C geschrieben und mit `hcc.exe` übersetzt. Geprüft in MAME, **auf dem echten Gerät noch nicht**.
-Benötigt werden 128 KB RAM (die Tabellen liegen in den Bänken 4000–7FFF).
+**64 KB RAM genügen.** Die Bänke 4000–7FFF werden nicht benutzt (in MAME durch Mitzählen der Zugriffe geprüft: 0).
 
 | Datei | Inhalt |
 |---|---|
@@ -50,7 +50,7 @@ Tempo in MAME: 2,5 bis 5 Bilder/s, mit `D` 3,3 bis 6,5. HWTEST zufolge ist das e
 
 | Nr. | Effekt | Bilder/s in MAME |
 |---|---|---|
-| 1 | Sternenflug mit Logo | 23 |
+| 1 | Sternenflug mit Logo | 24 |
 | 2 | Plasma | 39 |
 | 3 | gefüllter 3D-Würfel | 10 |
 | 4 | Tunnel | 39 |
@@ -65,4 +65,5 @@ Tempo in MAME: 2,5 bis 5 Bilder/s, mit `D` 3,3 bis 6,5. HWTEST zufolge ist das e
 - **Flächen im Textmodus:** Inverse Leerzeichen sind durchgehend halbhell. Das Attributzeichen belegt selbst eine (schwarze) Zelle, es sitzt deshalb genau auf den Kanten und zeichnet dort die Umrisse.
 - **Blitz mit einem Byte:** Ein Attribut gilt bis zum nächsten. Das Zeichen oben links kehrt also den ganzen Bildschirm um.
 - **Keine Multiplikation in der CPU:** `a*b = (a+b)²/4 − (a−b)²/4` mit einer Tabelle der Quadrate. Projektion, Kehrwerte und Texturen sind ebenfalls Tabellen.
+- **Wenig Speicher:** DOOM belegt 13 879 von 14 320 Wörtern, `doom.c` hat also kaum noch Platz für Erweiterungen. Die Projektion rechnet mit Logarithmen (578 statt 8448 Wörter Tabelle plus 256 Wörter Logarithmen). Titelbild und Leveltext werden nach dem Start mit Tabellen überschrieben. In MEGADEMO berechnet jeder Teil seine Tabellen in denselben Puffer.
 - **Bewusst nicht benutzt:** Umprogrammieren des Bildschirm-Controllers 8275 (andere Zeilenhöhe). Das würde die Bildfrequenz ändern und könnte den Monitor des echten Geräts belasten.
