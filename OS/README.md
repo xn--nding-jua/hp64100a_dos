@@ -132,13 +132,13 @@ The HP 64100A writes directly to the image file, so please use copies. Do not po
 
 ## Structure
 
-`src/` Kernel and programs
-`tools/hpc.py` Compiler
-`tools/mkimg.py` Disk images
-`tools/hpibdisk.py` Disk emulator for MAME
-`tools/mk.sh` Builds everything (Git Bash)
-`tests/run_tests.py` Verifies everything in MAME (approx. 7 minutes)
-`images/` Finished disk images
-`build/` Intermediate build files.
+- `src/` Kernel and programs
+- `tools/hpc.py` Compiler
+- `tools/mkimg.py` Disk images
+- `tools/hpibdisk.py` Disk emulator for MAME
+- `tools/mk.sh` Builds everything (Git Bash)
+- `tests/run_tests.py` Verifies everything in MAME (approx. 7 minutes)
+- `images/` Finished disk images
+- `build/` Intermediate build files.
 
 Custom programs: use the C compiler `hcc.exe` for Windows; see `..\CC\HANDBUCH.md`.
