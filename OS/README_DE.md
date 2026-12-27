@@ -106,27 +106,7 @@ Es gibt keine Kommazahlen, keine Unterprogramme mit Parametern und kein `PRINT U
 Laufwerke werden erkannt, aber nie gelesen oder beschrieben. Fremden Verkehr zwischen anderen Geräten zeigt das Programm nicht,
 und manche Geräte antworten nicht auf `SCAN`, lassen sich aber mit `READ` und `WRITE` ansprechen.
 
-## 5. Weg zur echten Maschine
-
-Jede Stufe erst beginnen, wenn die vorige klappt.
-
-**Stufe 0 – Originalplatte sichern.** Den 64100A abstecken, die HP 7945 an die GPIB-Karte des 486ers (unter Windows 95):
-
-    hpdir -scan
-    hpdir -info 700:
-    hpdir -dup 700: original.hpi
-
-**Reihenfolge beachten: erst Quelle, dann Ziel.** Vertauscht würde die Platte überschrieben. `original.hpi` muss danach
-rund 55 MB groß sein (216 832 × 256 = 55 508 992 Byte). Die Datei auf einen zweiten PC kopieren.
-
-**Stufe 1 – Originalplatte vom HP-IB trennen.** Kabel ab, nicht nur ausschalten. Sie benutzt dieselbe Adresse 0 wie die Emulation.
-
-**Stufe 2 – Original-Betriebssystem emuliert starten.** 486er als Platte, mit einer *Kopie* der Sicherung.
-Dafür `HPDISK.COM` benutzen (siehe unten), HPDrive verliert am HP 64100A das Kommando „Request Status“ („DISC 0 DOWN“, Test vom 27.12.2026):
-
-    HPDISK KOPIE.HPI /L:HPDISK.LOG
-
-**Stufe 3 – DOS/64 emuliert starten:** `HPDISK DOS64-HD.HPI /L:HPDISK.LOG`. Rückwandschalter bleiben wie beim Plattenstart.
+## Ausführung mit echter Hardware
 
 ### HPDISK.COM – Plattenemulator für den 486er
 
@@ -143,30 +123,7 @@ Emuliert eine HP 7945 auf einer Karte mit NEC µPD7210. Erst HPDISK starten, dan
 
 Der HP 64100A schreibt direkt in das Abbild, also Kopien verwenden. Nicht den Rechner ausschalten, bevor HPDISK mit ESC beendet ist.
 
-**Stufe 4 – Diskette (wahlweise):** `dos64-floppy.imd` mit ImageDisk auf eine formatierte oder leere 5¼"-DD-Diskette schreiben
-(35 Spuren, 2 Seiten, 16 × 256 Byte) und die Rückwand auf Start vom internen Laufwerk stellen.
-Oder am HP selbst: `SYSDISK A:`, auch mit fabrikneuen oder PC-formatierten Disketten. **Nur DD-Disketten (360 KB)** verwenden, HD (1,2 MB) ist für diese Laufwerke magnetisch ungeeignet.
-
-**Die Originalplatte erst wieder anschließen, wenn eine geprüfte Sicherung existiert.** DOS/64 rührt fremde Datenträger
-nicht an („Not a DOS/64 disk“). Einzige Ausnahme ist `FORMAT`: Es warnt vor dem HP-System und verlangt `YES`.
-
-## 6. Was geprüft ist
-
-| Bereich | Ergebnis (MAME 0.277) |
-|---|---|
-| Start von CS/80-Platte und interner Diskette, `REBOOT`, Start von selbst formatierter Diskette und Platte | bestanden |
-| Dateibefehle, Umleitung, Stapeldatei mit 70 Dateien, Platte voll | bestanden, Abbild danach fehlerfrei |
-| XMODEM senden/empfangen (mit absichtlichem Übertragungsfehler), Text, Terminal-Mitschnitt | bestanden, bytegleich |
-| HP 9895A gegen den unabhängigen Emulator von F. Ulivi | bestanden, bytegleich |
-| CS/80-Treiber | nur gegen den eigenen Emulator geprüft, **nicht gegen HPDrive** |
-| Editor: suchen, springen, speichern, 62-KB-Datei | bestanden |
-| `HPDISK.COM` | mit simuliertem µPD7210 gegen MAME bestanden, am echten HP 64100A startet DOS/64 damit (27.12.2026) |
-| `SYSDISK`, BASIC-Compiler samt GPIB, `HWTEST`, `GPIB` mit simuliertem Messgerät, Spiele | bestanden, **am echten Gerät noch nicht geprüft** |
-| HPDrive am echten HP 64100A | Start scheitert (27.12.2026), Block 0 wird fehlerfrei gelesen |
-| echter HP 64100A: `EDIT` und Speichern auf die HPDISK-Platte | bestanden (27.12.2026) |
-| echter HP 64100A: Disketten, seriell, 9895A | **noch nicht geprüft** |
-
-## 7. Bekannte Grenzen
+## Bekannte Grenzen
 
 - Ein Programm zur Zeit, höchstens 28 KB groß. Kein Multitasking.
 - Nur ASCII, keine Umlaute.
@@ -175,7 +132,7 @@ nicht an („Not a DOS/64 disk“). Einzige Ausnahme ist `FORMAT`: Es warnt vor 
 - Editor und `COPY` nutzen umschaltbare Speicherbänke. Ist im echten Gerät weniger RAM als in MAME, fallen diese zuerst aus.
 - Die HP-Entwicklungswerkzeuge (Assembler, Emulation) laufen nur unter dem Original.
 
-## 8. Aufbau
+## Aufbau
 
 `src/` Kernel und Programme · `tools/hpc.py` Compiler · `tools/mkimg.py` Abbilder · `tools/hpibdisk.py` Plattenemulator für MAME ·
 `tools/mk.sh` baut alles (Git Bash) · `tests/run_tests.py` prüft alles in MAME (ca. 7 Minuten) · `images/` fertige Abbilder · `build/` Zwischenstände.

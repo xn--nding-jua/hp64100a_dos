@@ -1,6 +1,6 @@
 # DOS/64 – Command-line operating system for the HP 64100A
 
-Date: 2026-12-27, Version 1.0. Runs on the actual HP 64100A (2026-12-27); extensive testing has so far only been conducted in the MAME emulator.
+Date: 2026-12-27, Version 1.0. Runs on the actual HP 64100A (2026-12-27); extensive testing has so far only been conducted in the MAME emulator but system boots on real machine and works well so far.
 
 ## 1. Try it out immediately (on a Windows PC)
 
@@ -71,3 +71,65 @@ Case sensitivity does not apply; multiple statements are separated by `:`. Line 
 | Functions | `ABS`, `SGN`, `SQR`, `RND(n)` (returns a value from 0 to n-1), `LEN`. ASC VAL CHR$ STR$ HEX$ UCASE$ LEFT$ RIGHT$ MID$ INSTR STRING$ TIMER PEEK` |
 | GPIB | see below |
 | Other | `RANDOMIZE`, `
+
+**GPIB in BASIC** (as in HP BASIC):
+
+| Statement | Purpose |
+|---|---|
+| `OUTPUT 9;"F2";N` | Sends text and numbers to address 9, followed by CR LF. A `;` at the end omits the CR LF. |
+| `ENTER 9;A$` | Reads a response (up to 79 characters). For multiple targets—e.g., `ENTER 9;A$,B`—values ​​are separated by commas. |
+| `SCALE(A$,3)` | Converts a measured value into an integer multiplied by 10³: `+1.234E+00` becomes 1234. |
+| `DEC$(V,3)` | The inverse, for output: 1234 becomes `1.234`. |
+| `TRIGGER 9`, `CLEAR 9` | Triggers a measurement; resets the device. |
+| `SPOLL(9)`, `SRQ` | Queries the status byte; returns -1 if a device is requesting service. |
+| `TIMEOUT 5` | Sets a maximum wait time of 5 seconds for a response (default is 3). |
+| `ON ERROR RESUME NEXT`, `ERR` | Continues execution in the event of an error. `ERR` returns the most recent error code: 1 = no response, 2 = cannot open file, 3 = number too large. Reset using `ON ERROR GOTO 0`. |
+
+BASIC rejects disk drives connected to the bus ("GPIB address is a disk drive"). `\DEMO\MEASURE` is a pre-built data logger.
+
+There is no support for floating-point numbers, subroutines with parameters, or `PRINT USING`. A program has approximately 23 KB of space available for code and data.
+
+## 4. GPIB Viewer
+
+`GPIB` launches a dedicated command line. In this mode, the HP 64100A acts as the bus controller.
+
+| Command | Purpose |
+|---|---|
+| `SCAN` | Scan addresses 0–29 (Identify and Serial Poll; takes up to approx. 20 seconds) |
+| `READ n`, `WATCH n` | Read a message; monitor messages continuously |
+| `WRITE n text`, `QUERY n text` | Send a command; send a command and read the response (e.g., `QUERY 9 *IDN?`) |
+| `POLL n`, `TRIG n`, `CLEAR n` | Query status byte; trigger; reset device |
+| `HEX`, `EOL`, `QUIT` | Hexadecimal display; append CR LF (on/off); exit |
+
+Devices are detected, but never read from or written to. The program does not display traffic occurring between other devices;
+furthermore, some devices may not respond to `SCAN` but can still be accessed using `READ` and `WRITE`.
+
+## Operation with Real Hardware
+
+### HPDISK.COM – Disk Emulator for the 486
+
+Located in `images/`; runs on 386-based systems or higher under pure DOS (including Windows 95’s "Restart in MS-DOS mode"), requiring no additional drivers.
+Emulates an HP 7945 drive using a card equipped with an NEC µPD7210 controller. Start HPDISK first, then power on the HP 64100A. **Press ESC to exit.**
+
+| Option | Meaning |
+|---|---|
+| `/P:2B8` | I/O address of the card, in hexadecimal (default: 2B8) |
+| `/A:0` | HP-IB address, 0–7 (default: 0) |
+| `/R` | Read-only mode; the image file remains unchanged |
+| `/L:file` | Write a log (triggered after 1 second of inactivity or upon pressing ESC) |
+| `/Q` | Report power-on status as a real disk would (for testing purposes only) |
+
+The HP 64100A writes directly to the image file, so please use copies. Do not power off the computer before exiting HPDISK by pressing ESC.
+
+## Known Limitations
+
+- Only one program can run at a time, with a maximum size of 28 KB. No multitasking.
+- Supports ASCII only; no special characters (umlauts, etc.).
+- The editor becomes sluggish with large files: jumping to line 890 in a 62 KB file takes 2 to 4 seconds.
+- The `FORMAT` command only performs physical formatting for internal 5¼" floppy disks; it does not support 8" floppy disks or hard drives.
+- The editor and the `COPY` command utilize switchable memory banks. If the physical hardware has less RAM than the MAME emulation, these banks will be the first to fail.
+- HP development tools (assemblers, emulation software) only function on the original hardware. ## Structure
+
+`src/` Kernel and programs · `tools/hpc.py` Compiler · `tools/mkimg.py` Disk images · `tools/hpibdisk.py` Disk emulator for MAME ·
+`tools/mk.sh` Builds everything (Git Bash) · `tests/run_tests.py` Verifies everything in MAME (approx. 7 minutes) · `images/` Finished disk images · `build/` Intermediate build files.
+Custom programs: use the C compiler `hcc.exe` for Windows; see `..\CC\HANDBUCH.md`.

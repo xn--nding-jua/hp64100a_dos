@@ -60,6 +60,8 @@ Call `cls()` first. Use `vputs(column, row, text)` for text output (where row = 
 - Excessive recursion will result in a "Stack overflow." There are no bounds checks for arrays or pointers; an error could potentially overwrite the operating system. Therefore, always test new programs using the `-run` option first.
 - Command-line flags such as `/X` can be accessed via `option('X')`; they do not appear in `argv`. `argv[0]` contains the name as typed by the user.
 - Text files are written using CR LF line endings. For binary data, use `"rb"` and `"wb"`.
-- The `-disk` command will reject names that conflict with system programs (e.g., `EDIT`, `BASIC`, etc.). ## Build and Test
+- The `-disk` command will reject names that conflict with system programs (e.g., `EDIT`, `BASIC`, etc.).
+
+## Build and Test
 
 `src\build.cmd` builds `hcc.exe` using the Windows C# compiler. Source files include `lexer.cs` (preprocessor), `parser.cs`, `codegen.cs`, `asm.cs`, `runtime.cs` (assembler runtime), and `main.cs`. Testing is performed using the DOS/64 test suite (`python OS\tests\run_tests.py cc_`), while individual programs can be tested using `python tests\lauf.py FILE.c`.
