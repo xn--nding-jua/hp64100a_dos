@@ -11,6 +11,11 @@ void putch(int c);                                          /* like putchar */
 void vputc(int x, int y, int c);                            /* writes directly to the screen memory, no scrolling, cursor stays */
 void vputs(int x, int y, const char *s); int vgetc(int x, int y);
 
+/* ---- Graphics made of ' . and : with 80 x 50 points. x 0-79, y 0-49, 0/0 is at the top left.
+   Points outside the screen are ignored. A point replaces text in the same position */
+void plot(int x, int y); void unplot(int x, int y); int point(int x, int y);        /* set, clear, test */
+void line(int x1, int y1, int x2, int y2);                  /* coordinates from -8000 to 8000 */
+
 /* ---- Keyboard */
 int kbhit(void); int getch(void);                           /* getch: without echo, special keys see below */
 int keydown(int kd);                                        /* is this key held down right now? */

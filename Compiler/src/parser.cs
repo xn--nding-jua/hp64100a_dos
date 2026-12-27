@@ -30,7 +30,7 @@ enum SK { Var, Func, Typedef, Const }
 class Init { public int off; public CType t; public Node e; }
 class Sym {
     public string n; public SK sk; public CType t; public long v; public string pos;
-    public bool local, isStatic, defined, taken, param, used, special;
+    public bool user /* im Programm definiert */, local, isStatic, defined, taken, param, used, special;
     public List<Init> init;                                    // Daten globaler Variablen
     // Funktionen
     public List<Sym> pars = new List<Sym>(), locs = new List<Sym>(); public Node body; public Sym vaPtr;
@@ -142,7 +142,7 @@ class Parser {
             if (top) {
                 Sym g = Extern(n, u, SK.Var, sto == "static"); s0[n] = g; if (g.t.k == K.Arr && g.t.len < 0) g.t = u;
                 if (Acc("=")) { if (g.init != null) throw E(n + " defined twice"); g.t = u; g.init = Inits(ref g.t, true); }
-                if (!g.defined) { g.defined = true; datas.Add(g); } g.pos = t[p].Pos; Complete(g.t);
+                if (!g.defined) { g.defined = true; g.user = !lib; datas.Add(g); } g.pos = t[p].Pos; Complete(g.t);
             } else {
                 if (old != null) throw E(n + " defined twice"); Sym v = new Sym(); v.n = n; v.sk = SK.Var; v.t = u; v.pos = t[p].Pos; v.func = cur;
                 if (sto == "static") { s0[n] = v; v.defined = v.isStatic = true; if (Acc("=")) v.init = Inits(ref v.t, true); Complete(v.t); datas.Add(v); continue; }
@@ -159,8 +159,9 @@ class Parser {
     }
     Sym Extern(string n, CType u, SK k, bool st) {
         Sym s; if (st || sc[0].TryGetValue(n, out s) && s.isStatic) { if (sc[0].TryGetValue(n, out s) && s.isStatic) { if (!CType.Same(s.t, u)) throw E("conflicting types for " + n); return s; } s = new Sym(); s.n = n; s.sk = k; s.t = u; s.isStatic = true; s.pos = t[p].Pos; return s; }
-        if (G.TryGetValue(n, out s)) { if (s.sk != k || !CType.Same(s.t, u) && !(u.k == K.Func && u.old)) throw E("conflicting types for " + n + (s.pos != null ? ", see " + s.pos : "")); return s; }
-        s = new Sym(); s.n = n; s.sk = k; s.t = u; s.pos = t[p].Pos; G[n] = s; return s;
+        string key = n; if (lib && G.TryGetValue(n, out s) && s.user) key = n + "$lib";      // eigener Name des Programms verdeckt den der Bibliothek
+        if (G.TryGetValue(key, out s)) { if (s.sk != k || !CType.Same(s.t, u) && !(u.k == K.Func && u.old)) throw E("conflicting types for " + n + (s.pos != null ? ", see " + s.pos : "")); return s; }
+        s = new Sym(); s.n = n; s.sk = k; s.t = u; s.pos = t[p].Pos; G[key] = s; return s;
     }
     void LocalInit(Sym v, List<Init> l, List<Node> code) {
         Sym im = new Sym(); im.n = v.n + "$init"; im.sk = SK.Var; im.t = v.t; im.defined = true; im.init = new List<Init>(); im.isStatic = true; List<Init> dyn = new List<Init>();
@@ -190,7 +191,7 @@ class Parser {
 
     // ---- Funktionen und Anweisungen
     void Body(Sym f, CType u, List<Sym> ps) {
-        f.t = u; u.old = false; f.defined = true; f.pos = t[p].Pos; cur = f; f.pars = ps ?? new List<Sym>(); labs = new Dictionary<string, Lab>(); gotos = new List<KeyValuePair<Tok, string>>(); Push();
+        f.t = u; u.old = false; f.defined = true; f.user = !lib; f.pos = t[p].Pos; cur = f; f.pars = ps ?? new List<Sym>(); labs = new Dictionary<string, Lab>(); gotos = new List<KeyValuePair<Tok, string>>(); Push();
         foreach (Sym s in f.pars) { if (s.n == null) throw E("parameter name missing"); if (sc[sc.Count-1].ContainsKey(s.n)) throw E("parameter " + s.n + " twice"); s.func = f; sc[sc.Count-1][s.n] = s; }
         if (u.va) { Sym v = new Sym(); v.n = "__va"; v.sk = SK.Var; v.t = CType.Ptr(CType.Char); v.local = v.param = true; v.func = f; f.vaPtr = v; sc[sc.Count-1]["__va"] = v; }
         f.body = Block(false); foreach (KeyValuePair<Tok, string> g in gotos) if (!marked.Contains(labs[g.Value])) throw E(g.Key, "label " + g.Value + " not defined"); Pop(); cur = null; funcs.Add(f);

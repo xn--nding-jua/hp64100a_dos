@@ -31,23 +31,35 @@ C89, including commonly used features from C99 (`//` comments, declarations anyw
 | `long` | 32 bits |
 | `float`, `double` | Both 32 bits, approximately 7 decimal digits of precision. Calculated via software; slow. |
 
-**Unsupported features:** Bit fields, `long long`, passing or returning structures by value (use pointers instead), `fseek`, simultaneous reading and writing of files, `setjmp`, and `time`.
+**Unsupported features:** Bit fields, `long long`, passing or returning structures by value (use pointers instead), `fseek`, simultaneous reading and writing of files, `setjmp`, `time`.
 
 ## Library
 
-`stdio.h` (including `printf`, `scanf`, and file I/O), `stdlib.h` (`malloc`, `qsort`, `rand`, etc.), `string.h`, `ctype.h`, `math.h`, `stdarg.h`, `stdint.h`, `stdbool.h`, `limits.h`, `float.h`, `stddef.h`, and `assert.h`.
+`stdio.h` (including `printf`, `scanf`, file I/O), `stdlib.h` (`malloc`, `qsort`, `rand`, etc.), `string.h`, `ctype.h`, `math.h`, `stdarg.h`, `stdint.h`, `stdbool.h`, `limits.h`, `float.h`, `stddef.h`, `assert.h`.
 
-`dos64.h` provides direct access to the screen, keyboard, system time, RS-232, HP-IB, memory banks, and I/O registers. The file is documented with comments. Note that HP-IB functions do not accept drive addresses.
+`dos64.h` provides direct access to the screen, keyboard, system time, RS-232, HP-IB, memory banks, and I/O registers. The header file is commented. Note that HP-IB functions do not accept drive addresses.
+
+### Drawing
+
+Since the HP 64100A is capable of displaying text only, `dos64.h` simulates a graphical display by composing "pixels" from the characters `'`, `.`, and `:`. This results in an 80 × 50 grid, where `(0,0)` is the top-left corner.
+
+| Function | Effect |
+|---|---|
+| `plot(x, y)`, `unplot(x, y)` | Setting and deleting points |
+| `point(x, y)` | 1 if the point is set |
+| `line(x1, y1, x2, y2)` | Draws a line. Parts outside the screen area are omitted. |
+
+Call `cls()` first. Use `vputs(column, row, text)` for text output (where row = y / 2). Example: `examples\curve.c` displays a file—created by `MEASURE`—as a curve (using the command `CURVE filename`).
 
 ## Good to know
 
-- **CTRL-C does not automatically terminate a C program.** In long-running loops, include `if (brk()) return 0;`; otherwise, if an infinite loop occurs, the only way to recover is to power the device off and on again.
-- Total available memory for the program, variables, heap, and stack combined: 14,320 words (28 KB). `printf` requires approximately 1,200 words, and floating-point support adds another 3,000 to 4,000 words. Large amounts of data can be stored in the memory banks (`bank`, `peek`, `poke`; 2 × 32 KB).
-- Excessive recursion will result in a `stack overflow`. There are no checks for array bounds or pointers; an error could potentially overwrite the operating system. Therefore, always test new programs using the `-run` flag first.
-- Command-line switches (e.g., `/X`) are accessed via `option('X')` and do not appear in `argv`. `argv[0]` contains the name as typed by the user.
+- You may name your own functions or variables the same as those in the library (e.g., `line`), provided the corresponding header file is not included.
+
+- **CTRL-C does not automatically terminate a C program.** In long loops, include `if (brk()) return 0;`; otherwise, if an infinite loop occurs, the only solution is to power the device off and on again.
+- Total memory available for the program, variables, heap, and stack is 14,320 words (28 KB). `printf` consumes approximately 1,200 words, and floating-point support requires an additional 3,000 to 4,000 words. Large datasets can be stored in the memory banks (`bank`, `peek`, `poke`; 2 × 32 KB).
+- Excessive recursion will result in a "Stack overflow." There are no bounds checks for arrays or pointers; an error could potentially overwrite the operating system. Therefore, always test new programs using the `-run` option first.
+- Command-line flags such as `/X` can be accessed via `option('X')`; they do not appear in `argv`. `argv[0]` contains the name as typed by the user.
 - Text files are written using CR LF line endings. For binary data, use `"rb"` and `"wb"`.
-- The `-disk` option rejects names that conflict with system programs (such as `EDIT`, `BASIC`, etc.).
+- The `-disk` command will reject names that conflict with system programs (e.g., `EDIT`, `BASIC`, etc.). ## Build and Test
 
-## Build and Testing
-
-`src\build.cmd` compiles `hcc.exe` using the Windows C# compiler. The source files include `lexer.cs` (preprocessor), `parser.cs`, `codegen.cs`, `asm.cs`, `runtime.cs` (assembler runtime), and `main.cs`. Verification is performed using the DOS/64 test suite (`python OS\tests\run_tests.py cc_`), while individual programs can be tested using `python tests\lauf.py FILE.c`.
+`src\build.cmd` builds `hcc.exe` using the Windows C# compiler. Source files include `lexer.cs` (preprocessor), `parser.cs`, `codegen.cs`, `asm.cs`, `runtime.cs` (assembler runtime), and `main.cs`. Testing is performed using the DOS/64 test suite (`python OS\tests\run_tests.py cc_`), while individual programs can be tested using `python tests\lauf.py FILE.c`.

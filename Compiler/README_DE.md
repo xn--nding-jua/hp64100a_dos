@@ -41,7 +41,21 @@ C89 mit häufig benutzten Teilen von C99 (`//`, Deklarationen überall, `for (in
 
 `dos64.h` bietet den direkten Zugriff auf Bildschirm, Tasten, Zeit, RS-232, HP-IB, Speicherbänke und I/O-Register. Die Datei ist kommentiert. HP-IB-Funktionen lehnen Laufwerksadressen ab.
 
+### Zeichnen
+
+Der HP 64100A kann nur Text darstellen. `dos64.h` setzt deshalb grobe Punkte aus `'`, `.` und `:` zusammen: 80 × 50 Punkte, `0,0` ist oben links.
+
+| Funktion | Wirkung |
+|---|---|
+| `plot(x, y)`, `unplot(x, y)` | Punkt setzen, löschen |
+| `point(x, y)` | 1, wenn der Punkt gesetzt ist |
+| `line(x1, y1, x2, y2)` | Linie. Teile außerhalb des Bildschirms werden weggelassen |
+
+Vorher `cls()` aufrufen. Beschriften geht mit `vputs(Spalte, Zeile, Text)` (Zeile = y / 2). Beispiel: `examples\curve.c` zeigt die von `MEASURE` geschriebene Datei als Kurve (`CURVE datei`).
+
 ## Gut zu wissen
+
+- Eigene Funktionen und Variablen dürfen heißen wie solche der Bibliothek (z. B. `line`), solange der zugehörige Header nicht eingebunden ist.
 
 - **CTRL-C bricht ein C-Programm nicht von selbst ab.** In langen Schleifen `if (brk()) return 0;` einbauen, sonst hilft bei einer Endlosschleife nur Aus- und Einschalten.
 - Platz für Programm, Variablen, Heap und Stapel zusammen: 14 320 Wörter (28 KB). `printf` braucht etwa 1200 Wörter, Kommazahlen weitere 3000 bis 4000. Große Datenmengen passen in die Bänke (`bank`, `peek`, `poke`, 2 × 32 KB).
