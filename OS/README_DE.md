@@ -120,8 +120,31 @@ Emuliert eine HP 7945 auf einer Karte mit NEC µPD7210. Erst HPDISK starten, dan
 | `/R` | nur lesen, das Abbild bleibt unverändert |
 | `/L:datei` | Protokoll schreiben (nach 1 Sekunde Ruhe und bei ESC) |
 | `/Q` | Einschaltstatus melden wie eine echte Platte (nur zum Testen) |
+| `/B` | Backup: echte Platte in eine neue Abbilddatei lesen, siehe unten |
 
 Der HP 64100A schreibt direkt in das Abbild, also Kopien verwenden. Nicht den Rechner ausschalten, bevor HPDISK mit ESC beendet ist.
+
+#### Echte Platte sichern (`/B`, ab Version 1.1)
+
+    HPDISK ORIGINAL.HPI /B /L:BACKUP.LOG
+
+1. **HP 64100A vom Bus abstecken** (Kabel ab). Am Bus dürfen nur der 486er und die HP 7945 hängen, denn der 486er ist jetzt selbst der Controller.
+2. Hat die GPIB-Karte einen Schalter oder Jumper „System Controller“, muss er eingeschaltet sein. Für die Emulation danach wieder zurückstellen.
+3. Platte einschalten, hochlaufen lassen, dann den Befehl starten. `/P:` und `/A:` gelten wie oben, `/A:` ist hier die Adresse der Platte. **ESC bricht ab.**
+
+- HPDISK schickt nur Lese-, Status- und Rücksetzkommandos. Ein Schreibkommando gibt es in diesem Programmteil nicht.
+- Eine vorhandene Datei wird nie überschrieben. Vorher wird der freie Platz geprüft (rund 55 MB).
+- Lesefehler: Der Abschnitt wird Block für Block wiederholt, je bis zu 4 Versuche. Was unlesbar bleibt, wird mit Blocknummer gemeldet und im Abbild mit Nullen aufgefüllt, soweit die Platte keine Daten geliefert hat.
+- Richtig ist das Ergebnis bei „Backup complete: 55508992 bytes“ ohne „UNREADABLE BLOCKS“. Rückgabewert: 0 = fehlerfrei, 1 = abgebrochen, 2 = fertig mit unlesbaren Blöcken.
+- Der HP-IB hat keine Prüfsumme. Darum zweimal sichern und vergleichen: `FC /B ORIGINAL.HPI ZWEITE.HPI`.
+- „No answer“ oder „cannot take control“: Kabel, Adresse, Schalter der Karte prüfen. Das Protokoll (`/L:`) zeigt jedes Kommando und jede Antwort.
+
+**Stufe 4 – Diskette (wahlweise):** `dos64-floppy.imd` mit ImageDisk auf eine formatierte oder leere 5¼"-DD-Diskette schreiben
+(35 Spuren, 2 Seiten, 16 × 256 Byte) und die Rückwand auf Start vom internen Laufwerk stellen.
+Oder am HP selbst: `SYSDISK A:`, auch mit fabrikneuen oder PC-formatierten Disketten. **Nur DD-Disketten (360 KB)** verwenden, HD (1,2 MB) ist für diese Laufwerke magnetisch ungeeignet.
+
+**Die Originalplatte erst wieder anschließen, wenn eine geprüfte Sicherung existiert.** DOS/64 rührt fremde Datenträger
+nicht an („Not a DOS/64 disk“). Einzige Ausnahme ist `FORMAT`: Es warnt vor dem HP-System und verlangt `YES`.
 
 ## Bekannte Grenzen
 

@@ -118,8 +118,29 @@ Emulates an HP 7945 drive using a card equipped with an NEC µPD7210 controller.
 | `/R` | Read-only mode; the image file remains unchanged |
 | `/L:file` | Write a log (triggered after 1 second of inactivity or upon pressing ESC) |
 | `/Q` | Report power-on status as a real disk would (for testing purposes only) |
+| `/B` | Backup: read real harddisk-drive into image-file (see below) |
 
 The HP 64100A writes directly to the image file, so please use copies. Do not power off the computer before exiting HPDISK by pressing ESC.
+
+#### Backing up a physical disk (`/B`, from version 1.1 onwards)
+
+HPDISK ORIGINAL.HPI /B /L:BACKUP.LOG
+
+1. **Disconnect the HP 64100A from the bus** (remove the cable). Only the 486 PC and the HP 7945 should be connected to the bus, as the 486 PC now acts as the controller itself.
+2. If the GPIB card has a "System Controller" switch or jumper, it must be enabled. Remember to reset it afterward for emulation purposes.
+3. Power on the disk drive, allow it to spin up, and then execute the command. The `/P:` and `/A:` parameters function as described above; here, `/A:` refers to the address of the disk drive. **Press ESC to abort.**
+
+- HPDISK issues only read, status, and reset commands. There is no write functionality in this part of the program.
+- Existing files are never overwritten. The available disk space (approximately 55 MB) is checked beforehand.
+- Read errors: The affected section is retried block by block, with up to 4 attempts per block. If a block remains unreadable, its block number is reported, and the corresponding space in the image file is filled with zeros.
+- A successful backup is indicated by the message "Backup complete: 55508992 bytes" with no mention of "UNREADABLE BLOCKS." Return codes: 0 = no errors, 1 = aborted, 2 = completed with unreadable blocks.
+- The HP-IB interface lacks a checksum mechanism. Therefore, perform the backup twice and compare the results using: `FC /B ORIGINAL.HPI ZWEITE.HPI`.
+- If you encounter "No answer" or "cannot take control," check the cables, the address, and the card's switch settings. The log file (`/L:`) records every command issued and every response received. **Stage 4 – Floppy Disk (optional):** Use ImageDisk to write `dos64-floppy.imd` onto a formatted or blank 5¼" DD (double-density) floppy disk
+(35 tracks, 2 sides, 16 × 256 bytes) and set the rear-panel switch to boot from the internal drive.
+Alternatively, on the HP unit itself, use the `SYSDISK A:` command—this also works with brand-new or PC-formatted disks. Use **only DD (360 KB) floppy disks**; HD (1.2 MB) disks are magnetically unsuitable for these drives.
+
+**Do not reconnect the original disk until a verified backup exists.** DOS/64 will not touch foreign media
+(it will report "Not a DOS/64 disk"). The only exception is the `FORMAT` command: it will issue a warning regarding the HP system and require you to enter `YES`.
 
 ## Known Limitations
 

@@ -13,7 +13,7 @@ $m imd images/dos64-floppy.img images/dos64-floppy.imd; $m d88 images/dos64-flop
 $m fd8 images/dos64-8zoll.hpi build/readme.txt && $m check images/dos64-8zoll.hpi
 # HPDISK.COM (Plattenemulator fuer den 486er). Ohne NASM bleibt die vorhandene Datei.
 N=$(command -v nasm || ls -d /c/Programme2/nasm-*/nasm.exe 2>/dev/null | tail -1)
-if [ -n "$N" ]; then "$N" -f bin -o hpdisk/HPDISK.COM hpdisk/hpdisk.asm || exit 1; else echo "NASM fehlt: hpdisk/HPDISK.COM nicht neu gebaut"; fi
+if [ -n "$N" ]; then "$N" -f bin -i hpdisk/ -o hpdisk/HPDISK.COM hpdisk/hpdisk.asm || exit 1; else echo "NASM fehlt: hpdisk/HPDISK.COM nicht neu gebaut"; fi
 cp hpdisk/HPDISK.COM images/HPDISK.COM
 # HCC, der C-Compiler fuer Windows (C#-Compiler von Windows)
 cmd.exe //c "$(cygpath -w "$PWD/../CC/src/build.cmd")" || exit 1

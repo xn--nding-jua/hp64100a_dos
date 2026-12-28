@@ -1,6 +1,7 @@
 ; HPDISK.COM - emuliert eine HP 7945 (CS/80) an einer ISA-GPIB-Karte mit NEC uPD7210 (CEC488)
 ; Reines DOS, ab 386. Bauen: nasm -f bin -o HPDISK.COM hpdisk.asm
 ; Aufruf: HPDISK abbild [/P:2B8] [/A:0] [/R] [/Q] [/L:protokoll]
+;         HPDISK neuesabbild /B [/P:2B8] [/A:0] [/L:protokoll]    echte Platte sichern, siehe backup.inc
         cpu 386
         org 100h
 BUFSZ   equ 8000h               ; Datenpuffer (Segment cs+1000h)
@@ -76,7 +77,9 @@ start:  cld
         call hex4
         mov dx,mCrLf
         jmp die
-.card:  mov ax,3D02h
+.card:  cmp byte [bak],0
+        jne backup
+        mov ax,3D02h
         cmp byte [ro],0
         je .o
         mov al,0
@@ -103,13 +106,7 @@ start:  cld
         mov [dDesc+32],eax      ; hoechste Blockadresse (6 Byte ab 30)
         cmp byte [logname],0
         je .nolog
-        mov ah,3Ch
-        xor cx,cx
-        mov dx,logname
-        int 21h
-        mov dx,mNoLog
-        jc die
-        mov [lh],ax
+        call openlog
 .nolog: call chipinit
         call pon
         say mReady1
@@ -199,6 +196,16 @@ die:    mov ah,9
         int 21h
         mov ax,4C01h
         int 21h
+
+openlog:
+        mov ah,3Ch
+        xor cx,cx
+        mov dx,logname
+        int 21h
+        mov dx,mNoLog
+        jc die
+        mov [lh],ax
+        ret
 
 ; ---------------------------------------------------------------- Chip
 chipinit:
@@ -880,16 +887,18 @@ logline:
         call lh4
         mov ax,[lba]
         call lh4
+        cmp byte [lkind],'S'    ; Antwort der Platte (nur Backup)
+        je .d
         cmp byte [lkind],'L'
         jne .e
-        mov al,':'
+.d:     mov al,':'
         stosb
         mov cx,[lcnt]
         cmp cx,20
         jbe .c
         mov cx,20
 .c:     jcxz .e
-        mov si,cmdbuf
+        mov si,[lptr]
 .b:     mov al,' '
         stosb
         lodsb
@@ -1003,6 +1012,8 @@ args:   mov si,81h
         and al,0DFh
         cmp al,'R'
         je .ro
+        cmp al,'B'
+        je .bak
         cmp al,'Q'
         je .q
         mov ah,al
@@ -1022,6 +1033,8 @@ args:   mov si,81h
         mov [addr],al
         jmp .n
 .ro:    mov byte [ro],1
+        jmp .n
+.bak:   mov byte [bak],1
         jmp .n
 .q:     mov byte [qstat],2
         jmp .n
@@ -1071,6 +1084,8 @@ word_:  mov cx,100              ; Wort nach [di] kopieren
         mov byte [di],0
         ret
 
+%include "backup.inc"
+
 ; ---------------------------------------------------------------- Daten
 port    dw 2B8h
 addr    db 0
@@ -1106,6 +1121,25 @@ lh      dw 0
 bufseg  dw 0
 logseg  dw 0
 logpos  dw 0
+; Backup
+bak     db 0
+ppmask  db 0
+abort   db 0
+dead    db 0
+tries   db 0
+tries2  db 0
+excode  db 0
+lptr    dw cmdbuf
+nblk    dw 0
+nleft   dw 0
+rcnt    dw 0
+rmax2   dw 0
+t0      dw 0
+pp0     dw 0
+pptmo   dw 0
+        align 4
+badcnt  dd 0
+reccnt  dd 0
 dIdent  db 02h,20h              ; HP 7945
 status  db 0,0FFh
         times 18 db 0
@@ -1118,10 +1152,12 @@ dDesc   db 80h,01h,00h,64h,04h
 %if $-dDesc != 37
 %error Describe muss 37 Byte lang sein
 %endif
-mHello  db 'HPDISK 1.0 - HP 7945 disk emulator for uPD7210 GPIB cards',13,10,'$'
-mUsage  db 'Usage: HPDISK image [/P:2B8] [/A:0] [/R] [/Q] [/L:logfile]',13,10
+mHello  db 'HPDISK 1.1 - HP 7945 disk emulator and backup for uPD7210 GPIB cards',13,10,'$'
+mUsage  db 'Emulate: HPDISK image [/P:2B8] [/A:0] [/R] [/Q] [/L:logfile]',13,10
+        db 'Backup:  HPDISK newimage /B [/P:2B8] [/A:0] [/L:logfile]',13,10
         db '  /P: I/O port (hex)   /A: HP-IB address 0-7   /R read-only',13,10
-        db '  /L: write a log      /Q  report power-on status like a real drive',13,10,'$'
+        db '  /L: write a log      /Q  report power-on status like a real drive',13,10
+        db '  /B  read a real drive into a new image file (the drive is never written)',13,10,'$'
 mMem    db 'Not enough memory (200 KB needed)',13,10,'$'
 mNoCard db 'No uPD7210 GPIB card at port $'
 mNoImg  db 'Cannot open image file',13,10,'$'
@@ -1138,7 +1174,38 @@ mShow2  db '  Written $'
 mShow3  db '  Block $'
 mShow4  db '      $'
 mBye    db 13,10,'Closed.',13,10,'$'
+mB1     db 'Backup of the drive at HP-IB address $'
+mB2     db '.  ESC = abort',13,10,'$'
+mB3     db 'Drive: HP $'
+mB4     db ', $'
+mB5     db ' blocks of 256 bytes',13,10,'$'
+mP1     db 13,'Block $'
+mP2     db ' of $'
+mP3     db '  $'
+mBad1   db 13,'Unreadable block $'
+mBad2   db '                ',13,10,'$'
+mDone1  db 13,10,'Backup complete: $'
+mDone2  db ' bytes',13,10,'$'
+mRec    db ' transfers with a drive warning (data is valid)',13,10,'$'
+mBadN   db ' UNREADABLE BLOCKS - the image has gaps there',13,10,'$'
+mNoCic  db 'The card cannot take control of the bus. Is another controller connected?',13,10,'$'
+mNoDrv  db 'No answer. Check power, cable, /A: and system controller switch of the card',13,10,'$'
+mNotCs  db 'The device at this address is not a CS/80 drive',13,10,'$'
+mNoClr  db 'The drive does not become ready',13,10,'$'
+mNoDesc db 'The drive does not report a usable size',13,10,'$'
+mNoSpc  db 'Not enough free disk space for the image file',13,10,'$'
+mExists db 'Image file already exists, it is never overwritten',13,10,'$'
+mNoCre  db 'Cannot create image file',13,10,'$'
+mWrErr  db 13,10,'Error writing the image file (disk full?)',13,10,'$'
+mAbort  db 13,10,'Aborted',13,10,'$'
+mDead   db 13,10,'The drive stopped responding or refuses to read',13,10,'$'
+mPart1  db 'INCOMPLETE image, valid blocks: $'
+mPart2  db 13,10,'$'
         section .bss
+idbuf   resb 4
+qbyte   resb 2
+hstat   resb 20
+dbuf    resb 40
 numbuf  resb 16
 image   resb 104
 logname resb 104
