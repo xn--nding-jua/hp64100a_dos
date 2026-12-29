@@ -246,10 +246,12 @@ public class FatFs : FileSys {
 }
 
 // Originalformat des HP-64000-Betriebssystems, aus 44 Originaldisketten ermittelt.
-// Record = 2048 Byte: Vorgänger, 1022 Wörter Daten, Nachfolger (FFFF = Ende). Record 0: Wort 0 = Verzeichnis, Wort 8 = erster Datenrecord.
+// Record = 2048 Byte (Diskette) oder 4096 Byte (HP 7945): Vorgänger, Daten, Nachfolger (FFFF = Ende).
+// Record 0: Wort 0 = erster Verzeichnisrecord, (Wort 1 + 1) * 256 = Verzeichnisgröße, (Wort 2 + 1) * 256 = Recordgröße; danach folgt der Record der Freiliste.
+// Wort 8 (erster Datenrecord) ist nur auf Disketten gesetzt.
 // Verzeichniseintrag 32 Byte: Längen, Name, Benutzer, dann ab Wort 8: Typ, erster, letzter Record, Anzahl, geändert (Tag, Minute), benutzt (Tag, Minute)
 public class HpFs : FileSys {
-    readonly byte[] d; readonly int nrec; readonly List<Entry> all = new List<Entry>(); const int R = 2048;
+    readonly byte[] d; readonly int nrec; readonly List<Entry> all = new List<Entry>(); readonly int R;
     static readonly string[] TY = { "", "system", "source", "reloc", "absolute", "listing", "emul_com", "link_com", "trace", "prom", "data", "asmb_db", "asmb_sym", "link_sym", "comp_sym", "comp_db" };
     static int W(byte[] b, int o) { return b[o] << 8 | b[o+1]; }
     static Entry Parse(byte[] d, int o) {                            // null = kein gültiger Eintrag
@@ -261,12 +263,15 @@ public class HpFs : FileSys {
         else if (2 + nw * 2 + uw * 2 <= 14 && W(d, o + 14) < 0x2020) e.Time = new DateTime(1976, 1, 1).AddDays(W(d, o + 14));      // system: nur der Tag
         return e;
     }
-    static bool Range(byte[] d, out int a, out int b) { a = b = 0; if (d.Length < R * 8) return false; a = W(d, 0); b = W(d, 16) - 1; return a > 0 && b > a && b <= a + 64 && (long)b * R <= d.Length; }
+    static bool Range(byte[] d, out int R, out int a, out int b) {
+        R = (W(d, 4) + 1) * 256; a = W(d, 0); b = a + ((W(d, 2) + 1) * 256 + R - 1) / R;
+        return (R == 2048 || R == 4096) && a > 0 && (long)(b + 1) * R <= d.Length;
+    }
     public static bool Looks(byte[] d) {
-        int a, b, good = 0, bad = 0; if (!Range(d, out a, out b)) return false; for (int o = a * R; o < b * R; o += 32) if (d[o] != 0) { if (Parse(d, o) != null) good++; else bad++; } return good > 0 && bad * 10 <= good;
+        int R, a, b, good = 0, bad = 0; if (!Range(d, out R, out a, out b)) return false; for (int o = a * R; o < b * R; o += 32) if (d[o] != 0) { if (Parse(d, o) != null) good++; else bad++; } return good > 0 && bad * 10 <= good;
     }
     public HpFs(DiskImage m) {
-        Img = m; d = m.Data; nrec = d.Length / R; Kind = "HP 64000 Original"; ReadOnlyReason = "Das Originalformat von HP kann nur gelesen werden."; int a, b; Range(d, out a, out b); Total = (long)nrec * R;
+        int a, b; Img = m; d = m.Data; Range(d, out R, out a, out b); nrec = d.Length / R; Kind = "HP 64000 Original"; ReadOnlyReason = "Das Originalformat von HP kann nur gelesen werden."; Total = (long)nrec * R;
         for (int o = a * R; o < b * R; o += 32) { if (d[o] == 0) continue; Entry e = Parse(d, o); if (e == null || e.Attr == 0 || e.Attr >= 0x8000) continue; e.Size = e.Size * (R - 4); all.Add(e); }   // Typ 0 = gelöscht, Bit 15 = Gerät
         foreach (Entry e in all) if (e.Attr != 1) try { e.Size = Used(Stream(e)); } catch (ImgErr) { }
         long used = 0; foreach (Entry e in all) used += W(d, e.Off + 22); int f = b * R; Free = W(d, f) == 0xFFFF ? 0 : (long)W(d, f + 4) * R;

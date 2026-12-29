@@ -10,7 +10,7 @@ A file manager for HP 64100A system images, with an interface similar to 7-Zip. 
 | DOS/64 on 8" HP 9895A floppy disk (FAT12) | `.hpi` `.img` | Yes | Yes |
 | DOS/64 on 5¼" floppy disk (FAT12) | `.img` `.imd` `.d88` | Yes | Yes |
 | Original HP 64000 floppy disks | `.td0` `.imd` `.d88` `.img` | Yes | No |
-| Original HP 64000 hard disk images | `.hpi` | Untested | No |
+| Original HP 64000 hard disk images | `.hpi` | Yes | No |
 
 The format is determined by the file content, not the extension. TeleDisk (`.td0`) files are always write-protected; they can be converted into `.img`, `.imd`, or `.d88` formats.
 

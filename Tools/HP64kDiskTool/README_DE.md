@@ -10,7 +10,7 @@ Dateimanager für Images des HP 64100A, Bedienung wie beim 7-Zip-Fenster. `HPITo
 | DOS/64 auf 8"-Diskette HP 9895A (FAT12) | `.hpi` `.img` | ja | ja |
 | DOS/64 auf 5¼"-Diskette (FAT12) | `.img` `.imd` `.d88` | ja | ja |
 | Originale HP-64000-Disketten | `.td0` `.imd` `.d88` `.img` | ja | nein |
-| Original HP-64000 auf Festplatte | `.hpi` | ungeprüft | nein |
+| Original HP-64000 auf Festplatte | `.hpi` | ja | nein |
 
 Das Format wird am Inhalt erkannt, nicht an der Endung. TeleDisk (`.td0`) ist immer schreibgeschützt; mit *Umwandeln* entsteht daraus `.img`, `.imd` oder `.d88`.
 
