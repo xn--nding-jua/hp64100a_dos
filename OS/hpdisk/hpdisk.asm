@@ -45,6 +45,10 @@ GONE    equ 16                  ; so oft muss "nicht adressiert" gelesen werden
 
 start:  cld
         mov sp,0FFFEh
+        mov di,bssbeg           ; DOS loescht .bss nicht: dort stehen sonst Dateinamen vom letzten Lauf
+        mov cx,bssend-bssbeg    ; (args haelt das Abbild dann fuer doppelt angegeben und zeigt die Hilfe)
+        xor al,al
+        rep stosb
         mov ax,cs
         add ax,3000h
         cmp ax,[2]              ; genug Speicher?
@@ -1152,7 +1156,7 @@ dDesc   db 80h,01h,00h,64h,04h
 %if $-dDesc != 37
 %error Describe muss 37 Byte lang sein
 %endif
-mHello  db 'HPDISK 1.1 - HP 7945 disk emulator and backup for uPD7210 GPIB cards',13,10,'$'
+mHello  db 'HPDISK 1.1.1 - HP 7945 disk emulator and backup for uPD7210 GPIB cards',13,10,'$'
 mUsage  db 'Emulate: HPDISK image [/P:2B8] [/A:0] [/R] [/Q] [/L:logfile]',13,10
         db 'Backup:  HPDISK newimage /B [/P:2B8] [/A:0] [/L:logfile]',13,10
         db '  /P: I/O port (hex)   /A: HP-IB address 0-7   /R read-only',13,10
@@ -1202,6 +1206,7 @@ mDead   db 13,10,'The drive stopped responding or refuses to read',13,10,'$'
 mPart1  db 'INCOMPLETE image, valid blocks: $'
 mPart2  db 13,10,'$'
         section .bss
+bssbeg:
 idbuf   resb 4
 qbyte   resb 2
 hstat   resb 20
@@ -1210,3 +1215,4 @@ numbuf  resb 16
 image   resb 104
 logname resb 104
 cmdbuf  resb 260
+bssend:
