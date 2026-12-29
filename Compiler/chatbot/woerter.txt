@@ -1,0 +1,122 @@
+; Woerter, die fuer das Gespraech dasselbe bedeuten (eine Zeile = eine Bedeutung). Umlaute als ae oe ue ss.
+hallo hi hey moin servus tach hallihallo hallochen halloechen gruezi ahoi huhu
+tschuess tschuss tschau ciao bye ade tschoe
+ja jo jep jawohl yes jupp klar gerne gern natuerlich sicher okay ok jaja joa unbedingt
+nein nee noe no nix nie niemals ne
+danke dankeschoen dank thanks merci
+bitte
+hedwig
+computer rechner maschine
+der die das den dem des
+ein eine einen einem einer eines
+kein keine keinen keinem keiner
+ich
+mich
+mir
+mein meine meinen meinem meiner meines
+du
+dich
+dir
+dein deine deinen deinem deiner deines
+bin
+bist
+ist
+sind
+war waren
+warst
+wurde wurden
+hat
+habe hab
+hast
+haben
+heisse heisst heissen heiss
+kann
+kannst
+koennen
+weisst weist
+weiss
+wissen
+mag moegen
+magst
+liebe lieben
+liebst
+hasse hassen
+will wollen
+willst
+moechte moechten
+moechtest
+wohne wohnst wohnt wohnen
+arbeite arbeitest arbeitet arbeiten
+arbeit job beruf
+traurig ungluecklich deprimiert niedergeschlagen bedrueckt betruebt
+muede schlaefrig erschoepft kaputt ausgelaugt
+wuetend sauer zornig veraergert genervt
+gluecklich froh zufrieden begeistert
+einsam allein alleine
+krank kranke krankheit erkaeltet
+angst furcht panik
+stress stressig gestresst
+witz witze witzig scherz joke
+raetsel raetseln
+quiz quizzen quizfrage wissensquiz
+spiel spiele spielen spielst
+gut super toll prima klasse grossartig wunderbar spitze fantastisch genial
+schlecht mies furchtbar schrecklich miserabel bescheiden uebel
+dumm doof bloed idiot daemlich bescheuert trottel depp dummkopf
+klug schlau intelligent gescheit clever
+gefuehl gefuehle fuehlst emotionen
+essen isst iss
+trinken trinkst
+schlafen schlaefst schlaf
+traeumen traeumst traum traeume
+sterben stirbst
+alt
+geboren hergestellt gebaut
+vergiss vergessen loesche loeschen
+merke merk merken notiere notier
+erzaehl erzaehle berichte sag sage
+erklaer erklaere erklaeren
+mutter mama mutti
+vater papa vati
+eltern
+bruder brueder
+schwester schwestern geschwister
+frau ehefrau
+mann ehemann
+freund freunde kumpel
+freundin freundinnen
+kind kinder tochter sohn
+hund hunde
+katze katzen kater
+wetter regen regnet sonne scheint
+musik lied lieder song songs
+film filme kino
+buch buecher lesen liest
+urlaub ferien reise reisen verreisen
+geld
+schule
+sport fussball
+programmieren programmierst programmiere programmierung programm programme
+speicher ram arbeitsspeicher
+festplatte platte
+hoch hohe hoehe hoeher
+lang laenge
+warum wieso weshalb weswegen
+ueber von vom
+etwas was
+langweilig langweile oede
+verstehst verstanden versteht
+helfen hilfst hilfe help
+sprechen reden unterhalten plaudern quatschen
+mensch menschen
+wuerfel wuerfeln wuerfle
+muenze
+uhr uhrzeit spaet
+lustig
+falsch unsinn quatsch bloedsinn schwachsinn
+richtig stimmt korrekt genau recht
+schoen huebsch
+interessant spannend
+lieblingsfarbe
+zahl zahlen
+name namen

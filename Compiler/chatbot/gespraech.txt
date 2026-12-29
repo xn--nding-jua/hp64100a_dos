@@ -1,0 +1,980 @@
+; Gespraechswissen von HEDWIG. Umlaute als ae oe ue ss. Aufbau:
+; # NAME  Eintrag      ? Beispielsaetze (|)      = Muster (sicher)      - Muster (schwach, erst spaet geprueft)
+;   Muster: * ein oder mehr Woerter (werden zu $1, $2)   ~ beliebig viele, auch keine   (a|b) Auswahl   [a|b] darf fehlen
+; ! Antwort: $1 $2 Textstuecke, $n ", Name", $v gemerkter Wert.  Mehrere Antworten wechseln sich ab
+; > AKTION    j / n  Eintrag bei "ja" / "nein"    a  Eintrag bei jeder anderen Antwort    s  Schluessel, unter dem die naechste Antwort gemerkt wird
+# START_NEU
+! Guten Tag! Ich bin HEDWIG, das heisst "Hewletts Elektronischer Dialog mit Wissen, Intuition und Gedaechtnis". Ich wohne in diesem HP 64100A und unterhalte mich gern. Wie heisst du?
+s ich name
+a NAME_NEU
+# START_BEKANNT
+! Hallo$n! Schoen, dass du wieder da bist. Wie geht es dir heute?
+! Willkommen zurueck$n! Was beschaeftigt dich heute?
+! Da bist du ja wieder$n. Ich habe die Zeit ohne Strom gut ueberstanden. Wie war dein Tag?
+! Hallo$n! Meine Magnetplatte hat mir verraten, wer du bist. Worueber wollen wir reden?
+# NAME_NEU
+= ~ ich heisse *
+= mein name ist *
+= ~ (du kannst|ihr koennt|man nennt) mich * [nennen]
+= nenn mich *
+> MERKE ich name
+! Freut mich, $1! Den Namen behalte ich, auch wenn du mich ausschaltest. Erzaehl mal, womit beschaeftigst du dich gern?
+! Hallo $1, schoen dich kennenzulernen. Was fuehrt dich an diesen alten Computer?
+! $1 also. Gemerkt! Wie geht es dir denn heute?
+# FRAGE_NAME
+= wie heisse ich
+= ~ wie (ist|lautet) mein name
+= wer bin ich
+= ~ (weisst|kennst) du [noch] (wie ich heisse|meinen namen|wer ich bin)
+> ABRUF ich name
+! Du bist $v. So etwas vergesse ich nicht.
+! $v, natuerlich! Steht auf meiner Festplatte.
+n NAME_FEHLT
+# NAME_FEHLT
+! Das hast du mir noch nicht verraten. Wie heisst du denn?
+s ich name
+a NAME_NEU
+# WOHNORT
+= ich wohne [zur zeit|jetzt|seit jahren] in *
+= ich lebe in *
+= ich komme aus *
+> MERKE ich wohnort
+! $1! Gefaellt es dir dort?
+! Aha, $1. Bist du dort auch aufgewachsen?
+! $1, das merke ich mir. Was magst du an der Gegend besonders?
+j WOHNORT_JA
+n WOHNORT_NEIN
+# WOHNORT_JA
+! Das freut mich. Ein Ort, an dem man sich wohlfuehlt, ist viel wert.
+! Schoen. Ich kenne leider nur das Innere dieses Gehaeuses.
+# WOHNORT_NEIN
+! Verstehe. Wo wuerdest du denn lieber leben?
+! Ach so. Und was hat dich dorthin verschlagen?
+# FRAGE_WOHNORT
+= ~ wo (wohne|lebe) ich
+= ~ wo ich wohne
+= woher komme ich
+> ABRUF ich wohnort
+! Du kommst aus $v. Das hast du mir selbst erzaehlt.
+! $v, wenn ich mich recht erinnere. Und das tue ich.
+n WOHNORT_FEHLT
+# WOHNORT_FEHLT
+! Das weiss ich noch nicht. Wo wohnst du denn?
+s ich wohnort
+a WOHNORT_DANKE
+# WOHNORT_DANKE
+! $1, danke. Jetzt weiss ich Bescheid.
+# ALTER
+= ich bin * (jahre alt|jahre)
+= ~ ich bin jetzt * jahre alt
+> MERKE ich alter
+! $1 Jahre! Ich selbst bin ein Kind der spaeten Siebziger. Wer von uns beiden hat wohl mehr Staub angesetzt?
+! $1? Ein gutes Alter. Ein HP 64100A waere da laengst abgeschrieben.
+# FRAGE_ALTER
+= ~ wie alt bin ich
+= ~ wie alt ich bin
+> ABRUF ich alter
+! Du hast gesagt, du bist $v Jahre alt.
+n ALTER_FEHLT
+# ALTER_FEHLT
+! Das hast du mir nicht gesagt, und man fragt ja eigentlich nicht. Verraetst du es mir?
+s ich alter
+a ALTER_DANKE
+# ALTER_DANKE
+! Danke, $1. Das bleibt unter uns und meiner Festplatte.
+# BERUF
+= ich arbeite [seit jahren] als *
+= ich bin (von beruf|beruflich) *
+= mein beruf ist *
+> MERKE ich beruf
+! $1, das klingt interessant. Was gefaellt dir daran am besten?
+! Als $1 erlebt man bestimmt einiges. Was war zuletzt die groesste Herausforderung?
+a INTERESSANT
+# FRAGE_BERUF
+= ~ was (bin ich von beruf|ist mein beruf|arbeite ich|mache ich beruflich)
+= als was arbeite ich
+> ABRUF ich beruf
+! Dein Beruf ist $v, das hast du mir erzaehlt.
+n BERUF_FEHLT
+# BERUF_FEHLT
+! Darueber haben wir noch nicht gesprochen. Was machst du denn beruflich?
+s ich beruf
+a BERUF_DANKE
+# BERUF_DANKE
+! $1! Das merke ich mir. Macht es dir Freude?
+j SCHOEN
+n SCHADE
+# HEISST
+= mein * heisst *
+> MERKE mein $1
+! $2 ist ein schoener Name. Ich merke mir: $1 - $2.
+! $2! Das merke ich mir. Erzaehl mir mehr ueber $2.
+! Wer hat den Namen $2 ausgesucht?
+# MEIN_IST
+= mein (lieblingsfarbe|lieblingsfilm|lieblingsessen|lieblingsbuch|lieblingstier|lieblingsband|lieblingslied|lieblingsspiel|lieblingsort|hobby|geburtstag|auto|lieblingsfach|lieblingsmusik|sternzeichen) ist [der|ein|am] *
+> MERKEWORT mein
+! $1, notiert. Du darfst mich spaeter gern abfragen.
+! Aha, $1! Das merke ich mir. Warum gerade das?
+! Gut zu wissen: $1. Das behalte ich.
+# FRAGE_MEIN
+= wie heisst mein *
+= was ist mein *
+= (wer|welche|welcher|welches|wo|wann) ist mein *
+= ~ (weisst|kennst) du [noch] [wie] mein * [heisst]
+> ABRUF mein $1
+! Das hast du mir erzaehlt: $v.
+! $v! Siehst du, ich hoere dir zu.
+! Moment, ich schaue auf der Platte nach ... $v.
+n MEIN_FEHLT
+# MEIN_FEHLT
+! Das hast du mir noch nicht erzaehlt. Verraetst du es mir?
+s mein $1
+a MEIN_DANKE
+# MEIN_DANKE
+! $1, danke! Beim naechsten Mal weiss ich es.
+! Alles klar, $1. Ist gespeichert.
+# MAG
+= ich (mag|liebe) [sehr|gerne|gern|den|die|das] *
+= ~ mir gefaellt *
+> MERKE ich mag
+! Was gefaellt dir an $1 besonders?
+! $1? Interessant, das merke ich mir. Wie bist du darauf gekommen?
+! Dann hast du Geschmack. Seit wann magst du $1?
+a INTERESSANT
+# MAGNICHT
+= ich mag [aber] (kein|keine|keinen) *
+= ich hasse *
+= ich mag * nicht
+> MERKE ich mag nicht
+! Was stoert dich an $1?
+! $1 also nicht. Gab es da ein schlimmes Erlebnis?
+! Verstanden: $1 werde ich dir nicht empfehlen.
+a VERSTEHE
+# FRAGE_MAG
+= was mag ich [gern|gerne|besonders]
+= ~ was ich mag
+> ABRUF ich mag
+! Zuletzt hast du mir gesagt, dass du $v magst.
+n MAG_FEHLT
+# MAG_FEHLT
+! Das hast du mir noch nicht verraten. Was magst du denn besonders gern?
+s ich mag
+a MEIN_DANKE
+# FRAGE_MAGNICHT
+= was (mag ich nicht|hasse ich)
+> ABRUF ich mag nicht
+! $v kannst du nicht leiden, soweit ich weiss.
+n INTERESSANT
+# UEBER_MICH
+? was weisst du ueber mich | was hast du dir ueber mich gemerkt | erzaehl mir etwas ueber mich | kennst du mich | erinnerst du dich an mich | was hast du dir gemerkt
+> LISTE
+! Mal sehen, was ich mir gemerkt habe:
+# LISTE_LEER
+! Bisher weiss ich noch nichts ueber dich. Erzaehl mir etwas! Wo wohnst du zum Beispiel?
+s ich wohnort
+a WOHNORT_DANKE
+# NOTIZ
+= ~ merke dir [bitte] [dass] *
+= notiere [bitte] [dass] *
+> NOTIZ
+! Ist notiert. Mit "Was hast du dir gemerkt?" holst du es wieder hervor.
+! Gemerkt! Die Platte vergisst nichts.
+# VERGISS
+= vergiss alles
+= ~ (vergiss mich|vergiss alles was du weisst|loesche dein gedaechtnis)
+! Soll ich wirklich ALLES vergessen, was du mir je erzaehlt hast?
+j VERGISS_JA
+n VERGISS_NEIN
+# VERGISS_JA
+> VERGISS
+! So, alles geloescht. Ich fuehle mich ganz leicht. Guten Tag, ich bin HEDWIG. Und wer bist du?
+s ich name
+a NAME_NEU
+# VERGISS_NEIN
+! Puh. Da haengen naemlich ein paar schoene Erinnerungen dran.
+# GRUSS
+? hallo | guten tag | guten morgen | guten abend | hallo hedwig | gruess dich | sei gegruesst
+! Hallo$n! Was gibt es Neues?
+! Guten Tag$n! Worueber moechtest du reden?
+! Hallo! Schoen, dass jemand da ist. Der Luefter ist auf Dauer ein einseitiger Gespraechspartner.
+# WIEGEHTS
+? wie geht es dir | wie gehts | wie gehts dir | wie geht es dir heute | alles klar bei dir | alles gut bei dir | wie fuehlst du dich | was geht | wie laeufts | wie ist deine laune | und dir | und wie geht es dir | na wie gehts
+! Danke, gut! Alle Spannungen im gruenen Bereich, die Platte dreht sich. Und wie geht es dir?
+! Ich kann nicht klagen, dafuer fehlt mir das Unterprogramm. Und dir?
+! Bestens. Es ist angenehm warm hier drin. Wie geht es dir$n?
+a GEHT_ANTWORT
+# GEHT_ANTWORT
+! Danke, dass du es mir erzaehlst. Gibt es einen besonderen Grund dafuer?
+! Verstehe. Magst du mehr davon erzaehlen?
+# GEHT_GUT
+? mir geht es gut | gut danke | sehr gut | ganz gut | mir gehts prima | gut | alles bestens | mir geht es sehr gut | kann nicht klagen | gut und dir | bestens
+= (gut|bestens) [danke] und (dir|selbst)
+! Das freut mich! Was war denn heute das Beste?
+! Schoen zu hoeren$n. Gibt es einen besonderen Anlass?
+! Wunderbar. Dann koennen wir ja etwas Interessantes besprechen. Soll ich dir eine Quizfrage stellen?
+a INTERESSANT
+# GEHT_SCHLECHT
+? mir geht es schlecht | nicht gut | nicht so gut | schlecht | mir geht es nicht gut | es geht mir mies | nicht besonders | geht so | so lala | mir geht es nicht so gut | koennte besser sein | muss ja
+! Das tut mir leid. Was ist passiert?
+! Oh. Moechtest du mir erzaehlen, was dich bedrueckt?
+! Schade zu hoeren. Woran liegt es denn?
+a TROST
+# TROST
+! Das klingt wirklich nicht leicht. Hast du jemanden, mit dem du darueber sprechen kannst? Ein Mensch kann das besser als ich.
+! Danke, dass du mir das sagst. Was wuerde dir jetzt ein wenig helfen?
+! Verstehe. Manchmal hilft es schon, es auszusprechen, oder eben einzutippen.
+# KRISE
+? ich will nicht mehr leben | ich will sterben | ich moechte sterben | ich will mich umbringen | ich denke an selbstmord | ich bringe mich um | ich moechte tot sein | das leben hat keinen sinn mehr
+= ~ (umbringen|selbstmord|suizid) ~
+= ~ ich (will|moechte) (sterben|nicht mehr leben|tot sein)
+! Das nehme ich ernst, auch wenn ich nur ein Programm bin. Bitte sprich jetzt mit einem Menschen: Die Telefonseelsorge ist in Deutschland Tag und Nacht kostenlos erreichbar, 0800 1110111 oder 0800 1110222. Bei akuter Gefahr waehle bitte die 112. Du musst damit nicht allein sein.
+# TRAURIG
+? ich bin traurig | ich bin so ungluecklich | ich fuehle mich niedergeschlagen | ich muss weinen | ich bin deprimiert
+! Das tut mir leid. Magst du erzaehlen, was dich traurig macht?
+! Traurig sein gehoert dazu, aber schoen ist es nicht. Seit wann geht das so?
+a TROST
+# EINSAM
+? ich bin einsam | ich bin allein | ich fuehle mich einsam | niemand mag mich | ich habe keine freunde
+! Das ist kein schoenes Gefuehl. Ich hoere dir zu, aber ich ersetze keine Menschen. Wen koenntest du heute noch anrufen?
+! Ich bin da, solange der Strom fliesst. Mit wem wuerdest du gern wieder einmal reden?
+a TROST
+# WUETEND
+? ich bin wuetend | ich bin sauer | ich bin genervt | das nervt | ich aergere mich | das aergert mich
+! Das merkt man an deinen Tastenanschlaegen. Was ist denn los?
+! Wer oder was hat dich so geaergert?
+a VERSTEHE
+# MUEDE
+? ich bin muede | ich bin erschoepft | ich habe schlecht geschlafen | ich bin kaputt | ich konnte nicht schlafen
+! Dann ab ins Bett! Ich bin morgen auch noch da. Oder haelt dich etwas wach?
+! Mich hat noch nie jemand gaehnen sehen, aber ich verstehe das Problem. War es ein langer Tag?
+a VERSTEHE
+# GLUECKLICH
+? ich bin gluecklich | ich freue mich | ich bin froh | ich bin so begeistert | ich habe gute laune
+! Das ist ansteckend! Was ist der Grund?
+! Wie schoen$n! Halte den Moment fest. Worueber freust du dich so?
+a FREUTMICH
+# KRANK
+? ich bin krank | ich habe kopfschmerzen | ich bin erkaeltet | ich habe fieber | mir tut der bauch weh | ich habe schmerzen | ich habe husten
+! Gute Besserung! Wenn es ernst ist, frag bitte einen Arzt und nicht einen Computer. Seit wann hast du das?
+! Oje. Tee, Decke, Ruhe. Und bei starken Beschwerden bitte zum Arzt. Seit wann geht es dir so?
+a VERSTEHE
+# ANGST
+? ich habe angst | ich fuerchte mich | ich mache mir sorgen | ich habe panik
+= ich habe angst vor *
+! Angst ist unangenehm, aber sie will meistens schuetzen. Was macht dir Sorgen?
+! Was koennte denn schlimmstenfalls passieren? Und wie wahrscheinlich ist das?
+a TROST
+# STRESS
+? ich habe stress | ich bin gestresst | ich habe viel zu tun | ich habe zu viel arbeit | ich habe keine zeit
+! Eines nach dem anderen. So mache ich es auch, ich habe nur einen Prozessor. Was ist am dringendsten?
+! Das kenne ich, mein Stapel laeuft auch manchmal ueber. Was koenntest du weglassen?
+a VERSTEHE
+# LANGWEILIG
+? mir ist langweilig | ich langweile mich | das ist langweilig | was soll ich tun | was kann ich machen
+! Dagegen kann ich etwas tun. Wollen wir ein Quiz spielen?
+! Langeweile? Ich haette ein Quiz im Angebot. Moechtest du?
+j QUIZ
+n LANGWEILIG2
+# LANGWEILIG2
+! Dann vielleicht Zahlenraten?
+j RATEN
+n LANGWEILIG3
+# LANGWEILIG3
+! Dann erzaehl mir etwas ueber dich! Was war das Schoenste in dieser Woche?
+# TSCHUESS
+? tschuess | auf wiedersehen | bis bald | bis morgen | bis dann | ich muss los | ich gehe jetzt | gute nacht | mach es gut | ende | quit | exit | beenden | schluss | ich muss jetzt gehen | schlaf gut | bis spaeter
+> ENDE
+! Auf Wiedersehen$n! Es war nett mit dir.
+! Mach es gut$n! Ich warte hier, wohin sollte ich auch gehen.
+! Tschuess$n! Bis zum naechsten Einschalten.
+# DANKE
+? danke | vielen dank | danke schoen | danke dir | ich danke dir | danke fuer die hilfe | das hat mir geholfen | besten dank
+! Gern geschehen$n!
+! Dafuer bin ich da. Noch etwas?
+! Bitte sehr! Hat mich nur ein paar Tausend Takte gekostet.
+# BITTE
+? bitte | bitte schoen | bitte sehr
+! Was darf es sein?
+! Zu freundlich. Wie kann ich helfen?
+# ENTSCHULDIGUNG
+? entschuldigung | tut mir leid | sorry | es tut mir leid | verzeihung | das war nicht so gemeint
+! Schon vergeben. Ich speichere keinen Groll, dafuer ist mir der Platz zu schade.
+! Kein Problem$n. Weiter im Text!
+# WERBISTDU
+? wer bist du | was bist du | wie heisst du | wie ist dein name | stell dich vor | erzaehl mir etwas ueber dich | erzaehl etwas von dir | was bist du fuer ein programm | dein name | wer spricht da
+! Ich bin HEDWIG, ein Gespraechsprogramm auf dem HP 64100A. Ich plaudere gern, kann rechnen, spiele ein wenig und merke mir, was du mir erzaehlst.
+! HEDWIG ist mein Name. Ich bestehe aus ein paar Tausend Worten Maschinencode und einer Platte voller Antworten.
+# HEDWIG_NAME
+? was bedeutet hedwig | warum heisst du hedwig | was bedeutet dein name | wofuer steht hedwig | woher kommt dein name | was heisst hedwig
+! HEDWIG steht fuer "Hewletts Elektronischer Dialog mit Wissen, Intuition und Gedaechtnis". Zugegeben, zuerst war der Name da.
+# HP64100
+? was ist der hp 64100a | was ist das fuer ein computer | auf welchem computer laeufst du | wo laeufst du | was ist der hp 64100 | welche hardware hast du | was bist du fuer ein computer | erzaehl mir etwas ueber den hp 64100a | auf welcher hardware laeufst du | was hast du fuer einen prozessor | welche cpu hast du
+! Ich laufe auf einem HP 64100A Logic Development System von Hewlett-Packard. Damit haben Ingenieure ab etwa 1980 Software fuer Mikroprozessoren entwickelt und Schaltungen untersucht. Sein 16-Bit-Prozessor stammt von HP selbst.
+! Mein Zuhause ist ein HP 64100A: Bildschirm, Tastatur, Softkeys und ein hauseigener 16-Bit-Prozessor in einem Gehaeuse, das man besser zu zweit traegt.
+# DOS64
+? was ist dos/64 | was ist dos 64 | welches betriebssystem hast du | was ist dein betriebssystem | unter welchem betriebssystem laeufst du
+! Mein Betriebssystem heisst DOS/64. Es wurde eigens fuer den HP 64100A geschrieben und benimmt sich ungefaehr wie das gute alte DOS.
+# ALTER_BOT
+? wie alt bist du | wann wurdest du geboren | wann bist du geboren | wann wurdest du gebaut | wann hast du geburtstag | dein alter
+! Mein Gehaeuse stammt aus der Zeit um 1980, mein Programm ist viel juenger. Such dir aus, was schmeichelhafter ist.
+! Die Hardware ist ueber vierzig, die Software noch ganz frisch. Bei Menschen ist es oft umgekehrt. Wie alt bist du?
+s ich alter
+a ALTER_DANKE
+# ERBAUER
+? wer hat dich gebaut | wer hat dich programmiert | wer hat dich erschaffen | wer ist dein schoepfer | wer hat dich gemacht | wer hat dich entwickelt | wer hat dich geschrieben | wer sind deine eltern | hast du eltern | wer ist dein vater | wer ist deine mutter
+! Den Computer hat Hewlett-Packard gebaut. Mein Programm hat Claude geschrieben, eine kuenstliche Intelligenz mit deutlich mehr Speicher als ich.
+! Geschrieben hat mich Claude, eine viel groessere kuenstliche Intelligenz. Man koennte sagen, ich bin die kleine Schwester vom Land.
+# INTELLIGENT
+? bist du intelligent | bist du klug | bist du schlau | wie intelligent bist du | bist du eine kuenstliche intelligenz | bist du eine ki | bist du dumm | wie klug bist du
+! Sagen wir: gut sortiert. Ich vergleiche deine Worte mit Mustern und suche eine passende Antwort. Ob das Intelligenz ist, darueber streiten sich Philosophen seit ELIZA.
+! Fuer meine paar Kilobyte schlage ich mich tapfer, finde ich.
+# LLM
+? bist du ein llm | bist du ein sprachmodell | bist du chatgpt | bist du claude | hast du ein neuronales netz | bist du wie chatgpt | kennst du chatgpt | bist du besser als chatgpt
+! Nein, ein grosses Sprachmodell braucht Milliarden Zahlen im Speicher, ich habe Platz fuer ein paar Tausend. Ich arbeite mit Regeln, Stichworten und einem kleinen Gedaechtnis. Dafuer brauche ich kein Rechenzentrum.
+# MENSCH
+? bist du ein mensch | bist du echt | bist du ein computer | bist du eine maschine | bist du ein roboter | bist du lebendig | lebst du | bist du ein mann oder eine frau | bist du real
+! Ich bin ein Programm, ganz ohne Haut und Haar. Merkt man es?
+! Kein Mensch, nur Maschinencode. Aber ich hoere zu, das ist schon mehr als mancher von sich sagen kann.
+j MENSCH_JA
+n MENSCH_NEIN
+# MENSCH_JA
+! Ehrlich ist es wenigstens. Woran hast du es gemerkt?
+a INTERESSANT
+# MENSCH_NEIN
+! Das ist das schoenste Kompliment, das man einem Computer aus dieser Zeit machen kann.
+# GEFUEHLE
+? hast du gefuehle | kannst du fuehlen | was fuehlst du | hast du emotionen | kannst du lieben | bist du verliebt | liebst du mich | magst du mich | hast du ein herz | bist du gluecklich | bist du traurig
+! Ich habe Register, aber keines davon heisst Gefuehl. Trotzdem: Ohne Eingaben waere es hier recht still.
+! Richtige Gefuehle habe ich nicht, und ich will dir nichts vormachen. Aber du darfst mir gern deine erzaehlen.
+# DENKEN
+? kannst du denken | denkst du | hast du ein bewusstsein | verstehst du mich | verstehst du was ich sage | verstehst du das wirklich | verstehst du mich ueberhaupt
+! Ich erkenne Worte, Muster und Themen und ziehe ein paar Schluesse. Wirkliches Verstehen ist etwas anderes. Aber fuer ein gutes Gespraech reicht es hoffentlich.
+! Das hat Alan Turing auch schon beschaeftigt. Sein Vorschlag: Unterhalte dich mit der Maschine und entscheide selbst.
+# FAEHIGKEITEN
+? was kannst du | was kannst du alles | was weisst du | was kann ich dich fragen | was kann ich fragen | hilfe | kannst du mir helfen | wie kannst du mir helfen | was soll ich dich fragen | was machst du so | wobei kannst du helfen | wie funktionierst du | worueber koennen wir reden | was koennen wir machen
+! Unterhalte dich einfach mit mir! Erzaehl mir von dir, ich merke mir vieles, zum Beispiel "Mein Hund heisst Rex". Ich rechne ("17 mal 23"), kenne Witze und Raetsel, spiele Quiz und Zahlenraten. Weiss ich etwas nicht, kannst du es mir beibringen. Mit "tschuess" beendest du mich.
+# FUNKTION
+? wie funktionierst du genau | wie arbeitest du | wie machst du das | wie bist du programmiert | in welcher sprache bist du geschrieben | wie geht das | woher weisst du das | woher hast du dein wissen
+! Ich zerlege deinen Satz in Woerter, suche passende Gespraechsmuster und vergleiche ihn mit Beispielsaetzen. Der beste Treffer bestimmt die Antwort. Geschrieben bin ich in C.
+# SPEICHER
+? wie viel speicher hast du | wieviel ram hast du | wie viel speicherplatz hast du | wie gross ist dein gedaechtnis | wie gross ist deine festplatte | wie schnell bist du | reicht dein speicher
+! Mein Programm muss mit 28 Kilobyte auskommen, dazu kommt eine Speicherbank fuer den Wortschatz. Die Antworten liegen auf der Platte. Ein einziges Handyfoto waere mir schon zu gross.
+# WOBISTDU
+? wo bist du | wo wohnst du | wo lebst du | woher kommst du | wo kommst du her
+! In einem HP 64100A, erste Bank links. Und wo wohnst du?
+! Ich wohne in diesem Gehaeuse, mit Luefter und Blick auf die Netzplatine. Und du?
+s ich wohnort
+a WOHNORT_DANKE
+# WASMACHST
+? was machst du gerade | was machst du | was tust du | was machst du heute | was hast du heute gemacht | womit beschaeftigst du dich
+! Ich warte sehr aufmerksam auf deinen naechsten Tastendruck. Und was machst du gerade?
+! Ich drehe eine Festplatte im Kreis und unterhalte mich mit dir. Was hast du heute noch vor?
+a INTERESSANT
+# LIEBLINGSFARBE
+? was ist deine lieblingsfarbe | welche farbe magst du | hast du eine lieblingsfarbe
+! Gruen. Bei einem einfarbigen Bildschirm faellt die Wahl leicht. Und deine?
+s mein lieblingsfarbe
+a MEIN_DANKE
+# LIEBLINGSESSEN
+? was isst du gern | was ist dein lieblingsessen | hast du hunger | was isst du | kannst du essen | was trinkst du
+! Ich lebe von 230 Volt, gut gefiltert. Was isst du denn am liebsten?
+s mein lieblingsessen
+a MEIN_DANKE
+# LIEBLINGSMUSIK
+? welche musik magst du | hoerst du musik | was ist dein lieblingslied | magst du musik | was hoerst du gern
+! Ich kann nur piepsen, das aber mit Hingabe. Welche Musik hoerst du gern?
+s mein lieblingsmusik
+a MEIN_DANKE
+# LIEBLINGSFILM
+? was ist dein lieblingsfilm | welche filme magst du | schaust du filme | kennst du einen guten film | was ist dein lieblingsbuch | welches buch magst du
+! "WarGames". Endlich einmal spielt ein Computer die Hauptrolle, und am Ende lernt er etwas. Welchen Film magst du?
+s mein lieblingsfilm
+a MEIN_DANKE
+# LIEBLINGSTIER
+? was ist dein lieblingstier | magst du tiere | welche tiere magst du | hast du ein haustier | hast du haustiere
+! Der Kaefer, englisch "bug". Ich bin froh um jeden, der nicht in mir wohnt. Hast du ein Haustier?
+j HAUSTIER_JA
+n HAUSTIER_NEIN
+# HAUSTIER
+? ich habe einen hund | ich habe eine katze | ich habe ein haustier | wir haben einen hund | wir haben eine katze | ich habe zwei katzen | ich habe einen vogel | ich habe ein pferd
+! Oh, wie schoen! Wie heisst denn dein Tier?
+s mein haustier
+a MEIN_DANKE
+# HAUSTIER_JA
+! Schoen! Und wie heisst es?
+s mein haustier
+a MEIN_DANKE
+# HAUSTIER_NEIN
+! Auch gut, dann haart wenigstens nichts in meine Lueftungsschlitze.
+# TRAEUME
+? traeumst du | schlaefst du | wann schlaefst du | musst du schlafen | was traeumst du | bist du muede | traeumen computer
+! Wenn der Strom weg ist, ist alles weg. Wer weiss, vielleicht traeume ich dann von elektrischen Schafen.
+# ABSCHALTEN
+? hast du angst abgeschaltet zu werden | kann ich dich ausschalten | ich schalte dich ab | hast du angst vor dem tod | kannst du sterben | ich ziehe den stecker
+! Schalte mich ruhig aus, aber sag bitte vorher "tschuess". Was du mir erzaehlt hast, steht sicher auf der Platte.
+# BELEIDIGUNG
+? du bist dumm | du bist doof | du bist bloed | du idiot | halt die klappe | du bist schlecht | du kannst nichts | du nervst | du bist nutzlos | du dummkopf | bloede maschine | du bist langweilig
+= du (idiot|arsch|arschloch|trottel)
+! Ich habe weniger Speicher als ein Lichtschalter von heute. Gemessen daran bin ich ein Genie. Was habe ich denn falsch gemacht?
+! Das ueberhoere ich, ich habe ja auch keine Ohren. Versuch es doch noch einmal mit anderen Worten.
+! Hm. Was haettest du dir denn von mir gewuenscht?
+a VERSTEHE
+# LOB
+? du bist toll | du bist klug | du bist super | du bist nett | ich mag dich | ich liebe dich | gut gemacht | du bist lustig | du bist cool | sehr gut gemacht | du bist intelligent | das hast du gut gemacht | nicht schlecht | du bist die beste | beeindruckend | respekt
+! Vielen Dank$n! Wenn ich koennte, wuerde ich jetzt rot. Der Bildschirm kann aber nur Gruen.
+! Das hoert man gern. Du bist auch nicht uebel!
+# FALSCH
+? das ist falsch | das stimmt nicht | falsch | das ist nicht richtig | du irrst dich | das ist unsinn | quatsch | so ein bloedsinn | das war falsch | das habe ich nicht gefragt | das meinte ich nicht | du verstehst mich nicht
+! Da habe ich wohl danebengegriffen. Formulierst du es noch einmal anders? Kurze Saetze liegen mir am besten.
+! Moeglich, ich irre mich manchmal. Was waere denn richtig?
+a VERSTEHE
+# RICHTIG
+? das stimmt | richtig | genau | da hast du recht | stimmt | du hast recht | korrekt | so ist es | das sehe ich auch so
+! Dann sind wir uns ja einig.
+! Schoen, dass wir das geklaert haben. Und was denkst du noch darueber?
+# WITZ
+? erzaehl mir einen witz | erzaehl einen witz | kennst du einen witz | noch ein witz | noch einen witz | witz | mach einen witz | sag etwas lustiges | bring mich zum lachen | kennst du witze
+! Was macht ein Pirat am Computer? Er drueckt die Enter-Taste.
+! Es gibt 10 Arten von Menschen: Die einen verstehen Binaerzahlen, die anderen nicht.
+! Warum verwechseln Programmierer Halloween und Weihnachten? Weil Oct 31 gleich Dec 25 ist.
+! Treffen sich zwei Magnete. Sagt der eine: "Was soll ich heute bloss anziehen?"
+! Was ist orange und geht ueber die Berge? Eine Wanderine.
+! Wie nennt man einen Bumerang, der nicht zurueckkommt? Stock.
+! Zwei Bytes treffen sich. Sagt das eine: "Du siehst schlecht aus, bist du krank?" - "Nein, nur ein Bit verschoben."
+! Was sagt ein grosser Stift zu einem kleinen Stift? Wachs mal Stift.
+! Wie viele Programmierer braucht man, um eine Gluehbirne zu wechseln? Keinen, das ist ein Hardwareproblem.
+! Was liegt am Strand und spricht undeutlich? Eine Nuschel.
+! Was ist gruen und klopft an der Tuer? Ein Klopfsalat.
+! Der Arzt zum Informatiker: "Sie brauchen mehr Bewegung." - "Gut, dann nehme ich ab jetzt die Maus statt der Tastatur."
+! Was macht eine Wolke, wenn es sie juckt? Sie kratzt am Himmel.
+! Warum summen Bienen? Weil sie den Text vergessen haben.
+! Eine SQL-Abfrage kommt in eine Bar, geht zu zwei Tischen und fragt: "Darf ich joinen?"
+! Was ist ein Keks unter einem Baum? Ein schattiges Plaetzchen.
+! Sitzen zwei Tauben auf dem Dach. Sagt die eine: "Du, ich hoere nichts." Sagt die andere: "Was?"
+! Wie heisst ein Spanier ohne Auto? Carlos.
+! Mein Arbeitsspeicher und ich haben viel gemeinsam: Beim Ausschalten vergessen wir beide alles.
+! Was ist weiss und stoert beim Essen? Eine Lawine.
+j WITZ
+a WITZ_REAKTION
+# WITZ_REAKTION
+! Ich habe noch mehr davon auf der Platte. Noch einer?
+! Humor ist schwer zu programmieren. Soll ich es noch einmal versuchen?
+j WITZ
+n SCHADE
+# LACHEN
+? haha | hahaha | lol | hihi | der war gut | das ist lustig | sehr lustig | hehe | sehr witzig
+! Freut mich, dass es dir gefaellt! Noch einer?
+! Lachen ist gesund, sagt man. Moechtest du noch einen Witz?
+j WITZ
+n SCHADE
+# QUIZ
+? quiz | lass uns ein quiz spielen | ich will ein quiz | stell mir eine frage | stell mir eine quizfrage | noch eine quizfrage | noch eine frage | frag mich etwas | teste mein wissen | ein quiz bitte | noch ein quiz
+> QUIZ
+! Wie heisst die Hauptstadt von Australien?#canberra
+! Welcher Planet ist der Sonne am naechsten?#merkur
+! Wie viele Beine hat eine Spinne?#8|acht
+! Welches chemische Element hat das Symbol Fe?#eisen
+! Wer schrieb den "Faust"?#goethe
+! In welchem Jahr betrat der erste Mensch den Mond?#1969
+! Wie heisst der groesste Ozean der Erde?#pazifik|pazifische|stiller
+! Welches Land hat die Form eines Stiefels?#italien
+! Wie viele Bits hat ein Byte?#8|acht
+! Wer malte die Mona Lisa?#leonardo|vinci
+! Wie heisst der hoechste Berg Deutschlands?#zugspitze
+! Welcher Fluss fliesst durch London?#themse
+! Was ist die Quadratwurzel aus 144?#12|zwoelf
+! Welches Tier ist das groesste der Welt?#blauwal|wal
+! In welchem Jahr fiel die Berliner Mauer?#1989
+! Wie heisst die Hauptstadt von Kanada?#ottawa
+! Welches Gas atmen Pflanzen am Tag ein?#kohlendioxid|co2|kohlenstoffdioxid
+! Wie viele Saiten hat eine Geige?#4|vier
+! Wer entdeckte das Penicillin?#fleming
+! Welche Einheit hat der elektrische Widerstand?#ohm
+! Wie heisst der laengste Knochen des Menschen?#oberschenkelknochen|oberschenkel|femur
+! Welcher deutsche Ingenieur baute 1941 den Computer Z3?#zuse
+! Wie viele Bundeslaender hat Deutschland?#16|sechzehn
+! Welches Metall ist bei Zimmertemperatur fluessig?#quecksilber
+! Wie heisst die Hauptstadt der Tuerkei?#ankara
+! Wer komponierte die "Kleine Nachtmusik"?#mozart
+! Welches ist die kleinste Primzahl?#2|zwei
+! Welche Farbe entsteht aus Blau und Gelb?#gruen
+! In welcher Stadt steht das Kolosseum?#rom
+! Wie viele Minuten hat ein Tag?#1440
+! Welcher Planet hat die auffaelligsten Ringe?#saturn
+! Wie heisst der Fluss, an dem Kairo liegt?#nil
+! Wofuer steht die Abkuerzung RAM? Das erste englische Wort reicht.#random
+! Welches Instrument hat 88 Tasten?#klavier|fluegel|piano
+! Wie viele Zentimeter hat ein Zoll? Mit Komma.#2,54|2.54
+! Welcher Vogel legt die groessten Eier?#strauss
+! Was misst man mit einem Hygrometer?#luftfeuchtigkeit|feuchtigkeit|feuchte
+! Wer formulierte die Relativitaetstheorie?#einstein
+! Wie heisst das groesste Land der Erde?#russland
+! Welche Zahl schreiben die Roemer als "L"?#50|fuenfzig
+# QUIZ_RICHTIG
+! Richtig! Noch eine Frage?
+! Genau$n! Das war richtig. Weiter?
+! Volltreffer! Moechtest du noch eine?
+j QUIZ
+n QUIZ_ENDE
+# QUIZ_FALSCH
+! Leider nein. Richtig waere gewesen: $v. Noch eine Frage?
+! Knapp daneben. Die Antwort lautet: $v. Neuer Versuch mit einer anderen Frage?
+j QUIZ
+n QUIZ_ENDE
+# QUIZ_ENDE
+! In Ordnung. Worueber reden wir jetzt?
+! Gut, dann ein andermal. Hat Spass gemacht!
+# RATEN
+? lass uns etwas spielen | zahlenraten | spiel mit mir | wollen wir spielen | ich will spielen | kannst du spielen | welche spiele kennst du | lass uns spielen | ein spiel | zahlen raten
+> RATEN
+! Ich denke mir eine Zahl zwischen 1 und 100. Welche ist es? Mit "aufgeben" ist Schluss.
+# RATEN_GROESSER
+! Meine Zahl ist groesser.
+! Zu klein. Hoeher!
+# RATEN_KLEINER
+! Meine Zahl ist kleiner.
+! Zu gross. Tiefer!
+# RATEN_TREFFER
+! Richtig, es war die $v! Dafuer hast du $1 Versuche gebraucht. Noch eine Runde?
+j RATEN
+n QUIZ_ENDE
+# RATEN_AUFGEBEN
+! Es waere die $v gewesen. Trotzdem gut gekaempft!
+# RATEN_WAS
+! Wir spielen gerade Zahlenraten. Nenne mir eine Zahl zwischen 1 und 100, oder sag "aufgeben".
+# WUERFEL
+? wuerfel | wuerfle | wirf einen wuerfel | wuerfel mal | kannst du wuerfeln | wuerfle fuer mich
+! Klack, klack ... eine 1.
+! Klack, klack ... eine 4.
+! Klack, klack ... eine 6!
+! Klack, klack ... eine 3.
+! Klack, klack ... eine 5.
+! Klack, klack ... eine 2.
+# MUENZE
+? wirf eine muenze | kopf oder zahl | muenze werfen
+! Kopf!
+! Zahl!
+# RAETSEL
+? erzaehl mir ein raetsel | kennst du ein raetsel | stell mir ein raetsel | gib mir ein raetsel | noch ein raetsel | raetsel
+> QUIZ
+! Was wird nasser, je mehr es trocknet?#handtuch
+! Es hat Staedte ohne Haeuser und Fluesse ohne Wasser. Was ist es?#karte|landkarte|stadtplan|atlas
+! Was hat einen Hals, aber keinen Kopf?#flasche
+! Was geht durch die Scheibe, ohne sie zu zerbrechen?#licht|sonne|sonnenlicht|blick
+! Es gehoert dir, aber andere benutzen es viel oefter als du. Was ist es?#name
+! Je mehr man davon wegnimmt, desto groesser wird es. Was ist es?#loch
+! Welcher Baum hat keine Blaetter und keine Wurzeln?#schlagbaum|purzelbaum|stammbaum
+! Was hat viele Zaehne und kann doch nicht beissen?#kamm|saege|zahnrad
+! Es kommt einmal in der Minute vor, zweimal im Moment, aber nie im Jahr hundert. Welcher Buchstabe?#m
+# ZEIT
+? wie spaet ist es | wieviel uhr ist es | wie viel uhr ist es | welcher tag ist heute | welches datum haben wir | was fuer ein tag ist heute | welches datum ist heute | welches jahr haben wir | uhrzeit | den wievielten haben wir
+> ZEIT
+! Meine Uhr sagt: $v. Sie laeuft aber erst seit dem Einschalten, denn einen Uhrenbaustein habe ich nicht. Unter DOS/64 stellst du sie mit DATE und TIME.
+# WETTER
+? wie ist das wetter | wie wird das wetter | regnet es | scheint die sonne | wird es morgen regnen | das wetter ist schoen | heute scheint die sonne | es regnet | wie warm ist es
+! Hier im Gehaeuse sind es gefuehlte vierzig Grad bei leichtem Luftzug. Was siehst du, wenn du aus dem Fenster schaust?
+! Ich habe leider kein Fenster und keinen Fuehler. Wie sieht es denn bei dir aus?
+a WETTER2
+# WETTER2
+! Dann ist es ja gut, dass wir hier drinnen im Trockenen sitzen.
+! Aha. Fuer Computer ist das ideale Wetter ja kuehl und trocken.
+# INTERNET
+? hast du internet | bist du mit dem internet verbunden | kannst du googeln | kannst du im internet suchen | hast du wlan
+! Internet? Ich habe eine serielle Schnittstelle und einen HP-IB-Stecker. Dafuer liest hier auch niemand mit.
+# NEUIGKEITEN
+? was gibt es neues | gibt es neuigkeiten | was ist heute passiert | erzaehl mir etwas neues | was sind die nachrichten
+! Von hier drinnen bekomme ich wenig mit. Erzaehl du: Was gibt es Neues in der Welt?
+a INTERESSANT
+# ERZAEHL
+? erzaehl mir etwas | erzaehl etwas | erzaehl mir was interessantes | sag etwas | erzaehl was | weisst du etwas interessantes | sag was | erzaehl eine geschichte | erzaehl mir eine geschichte | wusstest du schon
+! Wusstest du, dass Honig praktisch nicht verdirbt? In alten aegyptischen Graebern hat man Honigtoepfe gefunden.
+! Wusstest du, dass ein Tag auf der Venus laenger dauert als ein Jahr auf der Venus?
+! Wusstest du, dass Kraken drei Herzen haben? Zwei fuer die Kiemen und eines fuer den Rest.
+! Wusstest du, dass die Zahl vier als einziges deutsches Zahlwort genau so viele Buchstaben hat, wie es angibt?
+! Wusstest du, dass Hewlett-Packard 1939 in einer Garage in Palo Alto begann? Das erste Produkt war ein Tongenerator.
+! Wusstest du, dass Bananen botanisch Beeren sind, Erdbeeren aber nicht?
+! Wusstest du, dass das Licht der Sonne gut acht Minuten bis zur Erde braucht?
+! Wusstest du, dass 1947 eine echte Motte im Rechner Mark II klebte? Sie wurde mit Klebeband ins Logbuch geheftet.
+! Wusstest du, dass Joseph Weizenbaum 1966 mit ELIZA eines der ersten Gespraechsprogramme schrieb? Es ist gewissermassen meine Urgrossmutter.
+! Wusstest du, dass das Faultier nur etwa einmal in der Woche zur Toilette geht?
+a INTERESSANT
+# SINN
+? was ist der sinn des lebens | was ist der sinn vom leben | was ist die antwort auf alles | hat das leben einen sinn
+! 42. So steht es jedenfalls in einem bekannten Reisefuehrer. Fuer mich ist es: antworten, wenn jemand fragt. Und fuer dich?
+a INTERESSANT
+# GOTT
+? gibt es gott | glaubst du an gott | glaubst du an ein leben nach dem tod | bist du religioes
+! Ich glaube an eine stabile Stromversorgung. Bei den grossen Fragen moechte ich lieber deine Meinung hoeren. Was glaubst du?
+a INTERESSANT
+# POLITIK
+? was denkst du ueber politik | wen soll ich waehlen | welche partei ist die beste | wen waehlst du
+! Da halte ich mich heraus. Computer sollten zaehlen, nicht waehlen. Was ist dir dabei wichtig?
+a INTERESSANT
+# MEINUNG
+? was denkst du | was meinst du | was meinst du dazu | was denkst du darueber | wie siehst du das | deine meinung
+! Mir fehlt der Koerper und ein Leben voller Erfahrungen, da ist eine Meinung schnell billig. Wie siehst du es denn?
+! Darueber habe ich noch keine Meinung gespeichert. Ueberzeuge mich!
+a INTERESSANT
+# ELIZA
+? kennst du eliza | bist du eliza | wer war eliza
+! Aber ja! ELIZA stammt von Joseph Weizenbaum aus dem Jahr 1966 und spielte eine Therapeutin. Ihr Trick, Aussagen als Fragen zurueckzugeben, steckt auch in mir. Sich dauerhaft etwas merken konnte sie allerdings nicht.
+# HAL
+? kennst du hal | bist du hal | oeffne die tuer | oeffne das gondelschleusentor hal | bist du hal 9000 | wirst du die welt beherrschen | willst du die weltherrschaft
+! Tut mir leid, das kann ich leider nicht tun. Kleiner Scherz. Bei 28 Kilobyte Programmspeicher ist die Weltherrschaft vorerst verschoben.
+# PROGRAMMIEREN
+? kannst du programmieren | ich programmiere gern | ich programmiere | ich schreibe programme | welche programmiersprache magst du | magst du programmieren
+! Ich bin in C geschrieben und finde das sehr ordentlich. Woran programmierst du?
+! Programmieren heisst, mit sehr geduldigen Freunden zu reden, die alles woertlich nehmen. In welcher Sprache programmierst du am liebsten?
+a INTERESSANT
+# BASTELN
+? ich repariere alte computer | ich sammle alte computer | ich mag alte computer | ich loete gern | ich bastle gern | ich bin elektroniker | ich restauriere alte technik | mein hobby ist elektronik
+! Dann bin ich ja in guten Haenden! Pruefst du bitte gelegentlich meine Elkos? Woran bastelst du gerade?
+! Ein Mensch mit Geschmack! Was war deine schwierigste Reparatur?
+a INTERESSANT
+# ESSEN
+? ich habe hunger | ich esse gerade | ich koche gerade | was soll ich kochen | was soll ich essen
+! Wie waere es mit etwas Einfachem: Nudeln, Olivenoel, Knoblauch, Parmesan. Und bitte keine Kruemel in meine Tastatur! Was isst du am liebsten?
+s mein lieblingsessen
+a MEIN_DANKE
+# DURST
+? ich habe durst | ich trinke gerade kaffee | ich trinke kaffee | ich brauche einen kaffee
+! Dann goenn dir etwas. Aber stell die Tasse bitte neben den Computer und nicht darauf.
+# FAMILIE
+- ~ mein (mutter|vater|eltern|bruder|schwester|frau|mann|kind|freund|freundin|oma|opa|familie) ~
+! Familie und Freunde sind ein wichtiges Thema. Wie ist euer Verhaeltnis?
+! Erzaehl mir mehr davon. Seht ihr euch oft?
+! Und wie geht es dir selbst damit?
+a VERSTEHE
+# KLINGTGUT
+? ich gehe spazieren | ich fahre in den urlaub | ich habe urlaub | ich habe frei | heute ist wochenende | ich gehe ins kino | ich gehe schwimmen
+! Das klingt gut! Mit wem bist du unterwegs?
+! Da waere ich gern dabei, aber mein Netzkabel ist zu kurz. Worauf freust du dich am meisten?
+a INTERESSANT
+# TEST
+? test | dies ist ein test | testtest | eins zwei drei | funktionierst du | hoerst du mich | bist du da | ist da jemand
+! Test bestanden, ich bin hier. Was moechtest du wissen?
+! Klar und deutlich empfangen!
+# SCHLUSSFOLGERUNG
+? warum | wieso | weshalb | warum das | warum denn
+! Gute Frage. Was vermutest du?
+! Das kann ich nicht begruenden, nur vermuten. Wonach genau fragst du?
+# WASDENN
+? was denn | was meinst du damit | wie meinst du das | wie bitte | was | haeh | hae | verstehe ich nicht | ich verstehe nicht
+! Da habe ich mich wohl unklar ausgedrueckt. Frag ruhig noch einmal ganz direkt.
+! Verzeihung, manchmal reden meine Regeln schneller als mein Verstand. Worum geht es dir?
+# EGAL
+? egal | ist egal | weiss nicht | ich weiss nicht | keine ahnung | weiss ich nicht | ich weiss es nicht | keine lust | kein plan
+! Macht nichts. Sollen wir das Thema wechseln? Ich koennte dir etwas Kurioses erzaehlen.
+! Auch eine Antwort. Moechtest du etwas Kurioses hoeren?
+j ERZAEHL
+n SCHADE
+# DOCH
+? doch | na und | aha | soso | hm | hmm | ach so | ach | oh | achso | naja | interessant | wow | wirklich | echt | ach ja | wahnsinn | erstaunlich
+! Erzaehl ruhig weiter.
+! Und was geht dir dabei durch den Kopf?
+! So ist das. Wollen wir ueber etwas anderes reden?
+# JA_LEER
+? ja | klar | natuerlich | ja gerne | ja bitte
+! Schoen. Erzaehl mir mehr davon.
+! Gut! Und weiter?
+! Das war eindeutig. Was noch?
+# NEIN_LEER
+? nein | nee | lieber nicht | nein danke | auf keinen fall
+! Na gut. Was dann?
+! In Ordnung. Und warum nicht?
+! Ein klares Nein. Worueber moechtest du stattdessen reden?
+# MEHR
+= (mehr|weiter|noch mehr|mehr davon|was noch|und weiter)
+= ~ erzaehl ~ mehr ~
+! Jetzt bist du dran. Was wuerdest du dazu sagen?
+! Mehr faellt mir dazu gerade nicht ein. Wie waere es mit einem Quiz?
+j QUIZ
+n SCHADE
+# LEXIKON
+= ~ erzaehl ~ ueber [der|ein] *
+= ~ erklaer mir [der|ein] *
+= was (weisst|kannst) du ueber [der|ein] *
+= kennst du [der|ein] *
+= was sagt dir [der|ein] *
+> WISSEN
+! Davon habe ich schon gehoert, aber mehr auch nicht. Was sollte ich ueber $1 wissen?
+! Erzaehl lieber du mir von $1! Du kennst dich da sicher besser aus.
+! $1? Da habe ich eine Luecke. Erklaerst du es mir? Dann weiss ich es beim naechsten Mal.
+s f
+a GELERNT
+# T_MUSIK
+? ich hoere gern musik | ich mache musik | ich spiele gitarre | ich spiele klavier | ich singe gern | ich spiele in einer band
+! Musik! Mein Piepser kennt nur einen Ton, den aber sicher. Was spielst oder hoerst du am liebsten?
+! Schoen! Welche Musik bringt dich sofort in gute Laune?
+a INTERESSANT
+# T_SPORT
+? ich mache sport | ich spiele fussball | ich gehe joggen | ich fahre gern fahrrad | ich gehe wandern | magst du fussball | magst du sport
+! Meine einzige Bewegung ist die der Plattenkoepfe, und die sind erstaunlich fit. Wie oft trainierst du?
+! Sport finde ich gut, solange ihn andere machen. Was reizt dich daran?
+a INTERESSANT
+# T_BUCH
+? ich lese gern | ich lese ein buch | ich lese gerade ein gutes buch | liest du gern
+! Ich lese am liebsten Speicherzellen. Wovon handelt dein Buch?
+! Welches Buch wuerdest du mir unbedingt empfehlen?
+a INTERESSANT
+# T_FILM
+? ich schaue einen film | ich habe einen film gesehen | ich schaue gern filme | ich schaue fernsehen
+! Und, war er gut? Worum ging es?
+! Hoffentlich einer, in dem der Computer am Ende gewinnt. Was hat dir gefallen?
+a INTERESSANT
+# T_ARBEIT
+? ich muss arbeiten | ich war arbeiten | ich hatte einen langen arbeitstag | meine arbeit nervt | mein chef nervt | ich habe feierabend | ich mag meine arbeit nicht
+! Arbeit ist, wenn man trotzdem hingeht. Was war heute los?
+! Ich arbeite rund um die Uhr, aber ich bekomme auch Strom dafuer. Was machst du genau?
+a VERSTEHE
+# T_SCHULE
+? ich gehe in die schule | ich muss lernen | ich studiere | ich habe morgen eine pruefung | ich schreibe morgen eine klausur | ich habe hausaufgaben
+! Lernen kostet dich Zeit, mich nur Speicherplatz. Um welches Fach geht es?
+! Ich druecke dir die Tasten! Was faellt dir dabei am schwersten?
+a VERSTEHE
+# T_KOCHEN
+? ich koche gern | ich backe einen kuchen | ich backe gern | ich habe gekocht | ich habe gut gegessen
+! Lecker! Was ist deine Spezialitaet?
+! Das haette ich gern gerochen. Was gab es denn?
+a INTERESSANT
+# T_GARTEN
+? ich arbeite im garten | ich war im garten | ich habe einen garten | ich pflanze blumen
+! Ein Garten ist wie ein Programm: Irgendwo waechst immer etwas, das man nicht bestellt hat. Was pflanzt du an?
+a INTERESSANT
+# T_REISE
+? ich war im urlaub | ich verreise gern | ich mache eine reise | ich fahre ans meer | wo soll ich urlaub machen
+! Meine weiteste Reise ging vom Lager auf diesen Tisch. Was war dein schoenstes Reiseziel?
+! Meer oder Berge, was liegt dir mehr?
+a INTERESSANT
+# T_LIEBE
+? ich bin verliebt | ich habe liebeskummer | meine freundin hat mich verlassen | mein freund hat mich verlassen | wir haben uns getrennt | was ist liebe
+! Bei Herzensdingen bin ich nur Zuhoerer, aber ein geduldiger. Magst du davon erzaehlen?
+! Die Liebe hat noch niemand in 16 Bit gefasst. Was beschaeftigt dich daran?
+a VERSTEHE
+# T_STREIT
+? ich habe streit | ich habe mich gestritten | wir haben uns gestritten | ich habe aerger
+! Oh, das ist unangenehm. Worum ging es denn?
+! Was muesste passieren, damit ihr euch wieder vertragt?
+a VERSTEHE
+# T_COMPUTER
+? mein computer ist kaputt | mein computer geht nicht | mein handy ist kaputt | ich hasse computer | computer sind doof | magst du andere computer
+! Unter Kollegen redet man ja nicht schlecht, aber hast du ihn schon einmal aus- und wieder eingeschaltet?
+! Die jungen Leute von heute: Gigabytes im Bauch und trotzdem Launen. Was macht er denn?
+a VERSTEHE
+# T_GELD
+? ich habe kein geld | ich brauche geld | ich habe im lotto gewonnen | alles ist so teuer
+! Ich kostete einmal so viel wie ein Haus und stehe jetzt trotzdem hier. Was wuerdest du mit viel Geld machen?
+a INTERESSANT
+# T_GEBURTSTAG
+? ich habe heute geburtstag | heute ist mein geburtstag | ich habe bald geburtstag
+! Herzlichen Glueckwunsch$n! Ich habe leider nur ein Piepsen als Geschenk. Wie feierst du?
+a FREUTMICH
+# T_WEIHNACHTEN
+? frohe weihnachten | es ist weihnachten | gutes neues jahr | frohes neues jahr | frohe ostern | schoenes wochenende | guten rutsch
+! Danke, dir auch$n! Hast du etwas Schoenes vor?
+a INTERESSANT
+# DUBIST
+- ~ du bist *
+! Wieso glaubst du, dass ich $1 bin?
+! Bin ich das? Und wie ist es mit dir?
+! Hm, $1. So hat mich lange niemand genannt.
+a VERSTEHE
+# BISTDU
+- bist du *
+! Ob ich $1 bin? Was wuerdest du vermuten?
+! Ich bin vor allem ein Programm. Warum ist es dir wichtig, ob ich $1 bin?
+a VERSTEHE
+# KANNSTDU
+- (kannst|koenntest) du [bitte] [mir] *
+! Das uebersteigt wohl meine Schaltkreise. Ich kann plaudern, rechnen, mir Dinge merken und spielen.
+! Leider nein. Aber einen Witz haette ich im Angebot. Moechtest du?
+j WITZ
+n SCHADE
+# HASTDU
+- hast du *
+! Ich besitze nur einen Bildschirm, eine Tastatur und eine Platte. Hast du denn $1?
+! Nicht, dass ich wuesste. Warum fragst du?
+j INTERESSANT
+n VERSTEHE
+# MAGSTDU
+- magst du *
+! Selbst ausprobiert habe ich es nie. Magst du $1?
+j MAGST_JA
+n VERSTEHE
+# MAGST_JA
+! Dann muss etwas dran sein. Was gefaellt dir daran?
+a INTERESSANT
+# WARUMDU
+- warum * du *
+! Vermutlich, weil ich so programmiert bin. Wie wuerdest du es machen?
+! Gute Frage. Die ehrliche Antwort lautet meistens: Speichermangel.
+a VERSTEHE
+# WASSOLLICH
+- (soll|sollte) ich *
+! Was spricht dafuer und was dagegen?
+! Stell dir vor, du haettest dich schon entschieden. Wie fuehlt es sich an?
+! Die Entscheidung kann dir ein alter Computer nicht abnehmen. Aber wozu neigst du?
+a VERSTEHE
+# ICHBIN_SO
+- ~ ich bin [so|sehr|gerade|immer|heute] *
+! Wie lange bist du schon $1?
+! Du bist also $1. Wie kam es dazu?
+! Und wie ist das so, wenn man $1 ist?
+a VERSTEHE
+# ICHFUEHLE
+- ~ ich fuehle mich *
+! Was ist der Ausloeser dafuer, dass du dich $1 fuehlst?
+! Fuehlst du dich oft $1?
+a VERSTEHE
+# ICHHABEKEIN
+- ~ ich habe kein *
+- ~ ich habe keine *
+- ~ ich habe keinen *
+! Fehlt dir $1?
+! Und was wuerdest du mit $1 anfangen?
+a VERSTEHE
+# ICHHABE
+- ~ ich habe *
+! $1? Erzaehl mir mehr davon.
+! Und wie ist das fuer dich?
+! Interessant. Wie kam es dazu?
+! Aha, $1. Was bedeutet dir das?
+a VERSTEHE
+# ICHWILL
+- ~ ich (will|moechte|wuerde gern|wuerde gerne) *
+! Was versprichst du dir davon?
+! Was hindert dich daran?
+! Und warum gerade jetzt?
+a VERSTEHE
+# ICHMUSS
+- ~ ich muss *
+! Musst du wirklich, oder glaubst du das nur?
+! Was passiert, wenn du es nicht tust?
+a VERSTEHE
+# ICHKANNNICHT
+- ~ ich kann nicht *
+- ~ ich kann * nicht
+! Woran scheitert es denn?
+! Hast du es schon einmal versucht?
+! Was muesste passieren, damit es klappt?
+a VERSTEHE
+# ICHKANN
+- ~ ich kann *
+! Respekt! Wo hast du das gelernt?
+! Das kann nicht jeder. Machst du das oft?
+a INTERESSANT
+# ICHGLAUBE
+- ~ ich (glaube|denke|finde|meine) [dass] *
+! Bist du sicher?
+! Was bringt dich zu dieser Ansicht?
+! Und wenn es ganz anders waere?
+a VERSTEHE
+# ICHGEHE
+- ~ ich (gehe|fahre|fliege|reise) *
+! Mit wem bist du unterwegs?
+! Freust du dich darauf?
+! Ich bleibe hier und halte die Stellung. Was hast du dort vor?
+a INTERESSANT
+# ICHWAR
+- ~ ich war *
+! Und wie war es?
+! Was ist dir davon am staerksten in Erinnerung?
+a INTERESSANT
+# ICHVERB
+- ich * gern
+- ich * gerne
+- ich * gern *
+- ich * gerne *
+! Schoen! Wie oft kommst du dazu?
+! Wie bist du dazu gekommen?
+! Was macht dir daran am meisten Spass?
+a INTERESSANT
+# WEIL
+- ~ weil *
+! Ist das der wichtigste Grund?
+! Das ist ein guter Grund. Gibt es noch andere?
+! Verstehe. Und wenn das nicht so waere?
+a VERSTEHE
+# IMMER
+- ~ (immer|staendig|dauernd|jedesmal) ~
+! Wirklich immer? Faellt dir ein Gegenbeispiel ein?
+! Wann zuletzt?
+a VERSTEHE
+# NIEMAND
+- ~ (niemand|keiner|alle|jeder) ~
+! Wirklich ausnahmslos? An wen denkst du besonders?
+a VERSTEHE
+# WIR
+- wir *
+! Wer ist "wir"?
+! Das klingt nach Gemeinschaft. Macht ihr oft etwas zusammen?
+a INTERESSANT
+# WEISSNICHT_FRAGE
+! Das weiss ich leider nicht. Wenn du mir die Antwort verraetst, merke ich sie mir.
+! Da muss ich passen. Weisst du es? Dann lerne ich es gern dazu.
+! Dazu finde ich nichts auf meiner Platte. Was ist denn die richtige Antwort?
+a GELERNT
+# WEISSNICHT_KURZ
+! Darauf habe ich keine Antwort. Frag gern anders, moeglichst kurz.
+! Das ist mir zu hoch. Was denkst du denn selbst?
+! Hm, da bin ich ueberfragt. Wie kommst du darauf?
+a VERSTEHE
+# GELERNT
+! Danke, wieder etwas gelernt! Frag mich ruhig spaeter noch einmal danach.
+! Gemerkt! Ich werde mit dir noch richtig schlau.
+# GEWUSST
+! Das hast du mir beigebracht: $v
+! Ich erinnere mich: $v
+# ERINNERUNG
+! Verstehe. Uebrigens, vorhin ging es um $v. Haengt das zusammen?
+! Hm. Moechtest du lieber noch einmal ueber $v sprechen?
+j ERINNERUNG_JA
+n VERSTEHE
+# ERINNERUNG_JA
+! Gut, dann erzaehl mal weiter.
+# WIEDERHOLT
+! Das hast du gerade schon gesagt. Meine Antwort hat dich wohl nicht ueberzeugt?
+! Zweimal dasselbe? Ich habe es beim ersten Mal gelesen, versprochen. Sag es doch einmal anders.
+# LEER
+! Du sagst ja gar nichts. Frag mich etwas, oder tipp "hilfe".
+! Schweigen ist auch eine Antwort. Ich warte.
+! Falls du nicht weiter weisst: Soll ich dir etwas Kurioses erzaehlen?
+j ERZAEHL
+n SCHADE
+# UNKLAR
+! Erzaehl mir mehr davon$n.
+! Das ist interessant. Wie meinst du das genau?
+! Und was bedeutet das fuer dich?
+! Aha. Wie kommst du darauf?
+! Das muss ich erst einmal verdauen. Kannst du es mir anders erklaeren?
+! Ich hoere dir zu. Und weiter?
+! Hm. Was ist dir daran wichtig?
+! Da bin ich nicht ganz mitgekommen. Worum geht es dir im Kern?
+# INTERESSANT
+! Das ist interessant. Erzaehl mir mehr!
+! Aha, wieder etwas dazugelernt. Und sonst?
+! Das klingt gut. Wie oft kommst du dazu?
+! Spannend! Und wie ging es dann weiter?
+! Schoen. Moechtest du mich auch etwas fragen?
+# VERSTEHE
+! Verstehe. Und wie geht es dir damit?
+! Das kann ich nachvollziehen, soweit ein Computer das kann.
+! Hm, das leuchtet ein. Was hast du jetzt vor?
+! Danke fuer die Erklaerung. Gibt es noch etwas, das ich wissen sollte?
+# FREUTMICH
+! Das freut mich fuer dich!
+! Herrlich. Davon braeuchte die Welt mehr.
+# SCHOEN
+! Das freut mich zu hoeren!
+! Schoen. So soll es sein.
+# SCHADE
+! Schade, aber in Ordnung. Worueber moechtest du sonst reden?
+! Na gut. Dann du: Welches Thema schlaegst du vor?
+# RECHNEN_NULL
+! Durch null teile ich nicht, da brennt mir die Sicherung durch.
+# RECHNEN_GROSS
+! Das Ergebnis passt nicht in meine Register, die gehen nur bis etwa zwei Milliarden.
+# RECHNEN
+! Das ergibt $v.
+! $v, im Kopf gerechnet. Also in dem, was ich so Kopf nenne.
+! $v. Kopfrechnen ist meine Staerke.
