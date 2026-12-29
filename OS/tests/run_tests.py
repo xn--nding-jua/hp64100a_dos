@@ -218,6 +218,29 @@ def cc_system(t):                                    # argv, HP-IB (Platte tabu)
     b=t.mame('18:system /x one two\\n;28:!dump;28:cls\\n;29:eingabe\\n;32:21 1.5\\n;35:hi there\\n;38:ver\\n;40:!dump;40:!exit','-hd',t.p('hd.img'),'-mess','9')
     soll(b[0],'argc 3 [SYSTEM] [one] [two] opt 1 0','hpib -2 -2 -2 0 21 HP,TESTGERAET','trig 0 poll 66','scr bc','bank 1234 77','delay 1','mkdir 0','copy 0','hallo','ABABAB'); soll(b[1],'<42> <1.50> <hi there>','Stack overflow','DOS/64 Version'); t.check('hd.img')
 @test
+def cc_namen(t): _cc(t,'namen.c',8,'6 xyabc 99 140000|ab   |')
+@test
+def cc_zeichnen(t):                                  # plot, unplot, point, line gegen eigene Rechnung; Beispiel CURVE
+    t.hd(test=False); t.put('hd.img',('W.TXT',b''.join(b'%d;%d.5\r\n'%(i,i) for i in range(1,31))))
+    for q in 'tests/plot','examples/curve':
+        p=subprocess.run([os.path.join(CC,'hcc.exe'),os.path.join(CC,q+'.c'),'-o',t.p(os.path.basename(q)+'.prg'),'-disk',t.p('hd.img'),'-q'],capture_output=True,text=True)
+        if p.returncode or p.stderr: raise Fehler(p.stderr)
+    b=t.mame('18:plot\\n;22:!dump;22:q;23:curve w.txt\\n;30:!dump;30:q;31:curve\\n;50:!dump;50:q;51:ver\\n;53:!dump;53:!exit','-hd',t.p('hd.img')); pt=set()
+    def ln(x,y,u,v):
+        dx,dy=abs(u-x),abs(v-y); e=dx-dy
+        while True:
+            pt.add((x,y))
+            if (x,y)==(u,v): return
+            f=2*e
+            if f>-dy: e-=dy; x+=1 if u>x else -1
+            if f<dx: e+=dx; y+=1 if v>y else -1
+    for l in ((0,0,79,49),(79,0,0,49),(3,40,3,10),(20,45,60,45),(-30,60,100,-20),(70,5,75,44),(5,5,5,5)): ln(*l)
+    pt-={(i,45) for i in range(30,50)}; z=[''.join(" '.:"[((x,2*y) in pt)+2*((x,2*y+1) in pt)] for x in range(80)) for y in range(25)]; z[0]=z[0][:30]+'GOOD'+z[0][34:]
+    ist={int(l[:2]):l[3:] for l in b[0].split('\n') if re.match(r'[ \d]\d\|',l)}
+    for y in range(25):
+        if ist.get(y+1,'')!=z[y].rstrip(): raise Fehler('Zeile %d: %r statt %r'%(y,ist.get(y+1,''),z[y].rstrip()))
+    soll(b[1],'30.5','1.5','30 values'); soll(b[2],'70 values'); soll(b[3],'DOS/64 Version')
+@test
 def cc_seriell(t):                                   # hcc -send gegen RECV
     t.hd(test=False); p=freeport(); k=subprocess.Popen([os.path.join(CC,'hcc.exe'),os.path.join(CC,'examples','hello.c'),'-o',t.p('HELLO.PRG'),'-send','tcp:%d'%p],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True); t.kids.append(k); time.sleep(1)
     b=t.mame('18:recv hello.prg\\n;45:hello eins zwei\\n;50:!dump;50:!exit','-hd',t.p('hd.img'),'-com','localhost:%d'%p); soll(b[0],'file complete','Hello from the HP 64100A!','Argument 2: zwei'); t.check('hd.img')
@@ -359,6 +382,41 @@ def hpdisk_langsamer_pc_format(t):                   # von Diskette gestartet: P
 def hpdisk_schreibschutz(t):
     t.hd(); h=sha(t.p('hd.img')); b,_=_hpdisk(t,[],['-R'],folge(18,'copy hallo.txt x.txt',4,'!dump')); nicht(b,'1 file(s) copied')
     if sha(t.p('hd.img'))!=h: raise Fehler('Abbild trotz /R veraendert')
+
+# HPDISK /B: echte Platte sichern; Gegenstelle ist eine nachgebildete Platte (backup_platte.py), ohne MAME
+def _backup(t,art,*sim,opt=(),code=0,n=300,quelle=None):
+    q=t.p('q.img'); open(q,'wb').write(quelle or random.Random(1).randbytes(n*256)); p=freeport()
+    k=t.start('tests/backup_platte.py',str(p),q,art); time.sleep(1)
+    h=t.start('tests/hpdisk_sim.py',str(p),'-host',*sim,'--',os.path.relpath(t.p('b.img'),OS),'-B','-L:'+os.path.relpath(t.p('b.log'),OS),*opt)
+    o=h.communicate(timeout=100)[0]; o2=k.communicate(timeout=30)[0]; t.log+='\n##### BACKUP\n'+o+o2
+    nicht(o,'ABSTURZ'); soll(o,'ENDE %d Warnungen: []'%code); soll(o2,'fremde Kommandos: []')
+    return o,open(q,'rb').read(),open(t.p('b.img'),'rb').read() if os.path.exists(t.p('b.img')) else None
+@test
+def backup_gut(t):
+    for art in 'ok','einschalt','warnung':
+        o,q,b=_backup(t,art); soll(o,'Drive: HP 7945, 300 blocks','Backup complete: 76800 bytes'); gleich(b,q,art); os.remove(t.p('b.img'))
+        if art=='warnung': soll(o,'3 transfers with a drive warning')
+@test
+def backup_defekte_bloecke(t):
+    o,q,b=_backup(t,'defekt','-zeit=10',code=2); soll(o,'Unreadable block 5 ','Unreadable block 127 ','Unreadable block 128 ','Unreadable block 299 ','4 UNREADABLE')
+    nicht(o,'Unreadable block 130'); soll(len(b)==len(q) and str([i for i in range(300) if b[i*256:i*256+256]!=q[i*256:i*256+256]]),'[5, 127, 128, 299]')
+@test
+def backup_platte_verstummt(t):
+    o,q,b=_backup(t,'hustet','-zeit=20'); soll(o,'Backup complete'); gleich(b,q,'nach kurzem Aussetzer'); os.remove(t.p('b.img'))
+    o,q,b=_backup(t,'tot','-zeit=100',code=1); soll(o,'stopped responding','INCOMPLETE image, valid blocks: 256'); gleich(b,q[:65536],'Teilabbild')
+@test
+def backup_abgelehnt(t):
+    o,q,b=_backup(t,'ok','-frei=1',code=1); soll(o,'Not enough free disk space'); gleich(b,None,'Datei')
+    o,q,b=_backup(t,'amigo',code=1); soll(o,'not a CS/80 drive'); gleich(b,None,'Datei')
+    o,q,b=_backup(t,'ok','-zeit=20',opt=['-A:3'],code=1); soll(o,'No answer'); gleich(b,None,'Datei')
+    open(t.p('b.img'),'wb').write(b'alt'); o,q,b=_backup(t,'ok',code=1); soll(o,'already exists'); gleich(b,b'alt','vorhandene Datei')
+    os.remove(t.p('b.img')); o,q,b=_backup(t,'ok','-esc=2',code=1); soll(o,'Aborted','INCOMPLETE'); gleich(b,q[:len(b)],'Teilabbild')
+@test
+def backup_von_hpdisk(t):                            # HPDISK sichert eine von HPDISK emulierte Platte
+    q=random.Random(2).randbytes(700*256); open(t.p('q.img'),'wb').write(q); p=freeport()
+    k=t.start('tests/hpdisk_sim.py',str(p),'--',os.path.relpath(t.p('q.img'),OS),'-A:2','-R'); time.sleep(1.5)
+    o=t.start('tests/hpdisk_sim.py',str(p),'-host','--',os.path.relpath(t.p('b.img'),OS),'-B','-A:2').communicate(timeout=60)[0]
+    o2=k.communicate(timeout=30)[0]; t.log+=o+o2; nicht(o+o2,'ABSTURZ','ohne TACS'); soll(o,'Backup complete','ENDE 0 Warnungen: []'); gleich(open(t.p('b.img'),'rb').read(),q,'Abbild')
 
 LANG='format_platte installation viele_dateien fremde diskette_kop'.split()    # zuerst starten, das verkuerzt die Gesamtzeit
 def einer(n):
